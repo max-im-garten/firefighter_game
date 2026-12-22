@@ -320,7 +320,7 @@ const STYLES = [
   { id: 'ember', name: 'Ember Dusk', note: 'Cool blue shadows and glowing orange fire. More dramatic.', dither: 18,
     pal: ['#0d1025', '#1b1f47', '#2b2f6b', '#3f4a8c', '#5b6fb0', '#86a0cf', '#c3d3e8', '#fff4d8', '#3b1b3f', '#6b2346', '#a8323f', '#e2512d', '#ff8a2a', '#ffc44d', '#ffe99a', '#2b5560', '#3f8a7a', '#8a6a7f', '#c79a90'] },
   { id: 'toybox', name: 'Toybox Pop', note: 'Few, very saturated colours, like plastic toys.', dither: 0,
-    pal: ['#1d1a3a', '#ffffff', '#ff3b3b', '#ff8a1f', '#ffd52e', '#2fc75b', '#16803f', '#1f9bff', '#1b4fc4', '#8fe3ff', '#ff8fc0', '#8b3fc9', '#ffdcae', '#b06a3b', '#6b3a2a', '#9aa7c7', '#56608a', '#d4dcf0'] },
+    pal: ['#1d1a3a', '#ffffff', '#ff3b3b', '#ff8a1f', '#ffd52e', '#2fc75b', '#16803f', '#1f9bff', '#1b4fc4', '#8fe3ff', '#ff8fc0', '#8b3fc9', '#ffdcae', '#b06a3b', '#6b3a2a', '#9aa7c7', '#56608a', '#d4dcf0', '#5e2140', '#2d2c6e', '#12523f', '#3f2f5c', '#8a2233'] },
   { id: 'pager', name: 'Pocket Pager', note: 'Five shades like an old handheld – fire stays orange.', dither: 34,
     pal: ['#1a2b26', '#35564a', '#5f8a63', '#9cc07a', '#dcebb0', '#e8622c'] },
 ];

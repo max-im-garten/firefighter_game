@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drop Everything! Art styles</title>
+<meta name="claude:search" content="Four art style mockups for the pixel-art firefighter game Drop Everything!: Sunny Storybook, Ember Dusk, Toybox Pop and Pocket Pager. The same four game scenes in each style, plus a sheet with characters, equipment and palette.">
+<style>
+@font-face { font-family: 'Pixelify Sans'; src: url('../../assets/fonts/pixelify-sans-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+:root { color-scheme: dark; } * { box-sizing: border-box; }
+body { margin: 0; background: #181425; color: #fff4dc; font: 17px/1.5 'Trebuchet MS', Verdana, sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 32px 16px 64px; }
+h1, h2 { font-family: 'Pixelify Sans', sans-serif; font-variant-ligatures: none; line-height: 1.05; margin: 0; } h1 { font-size: clamp(34px, 6vw, 60px); color: #fee761; } h2 { font-size: 30px; margin-top: 48px; }
+p { max-width: 66ch; margin: 10px 0 0; } .tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; background: #181425; display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 0; margin-top: 18px; }
+button { font: 700 17px 'Trebuchet MS', sans-serif; min-height: 46px; padding: 6px 16px; border: 3px solid #fff4dc; background: none; color: #fff4dc; cursor: pointer; } button[aria-pressed=true] { background: #e43b44; border-color: #fee761; } button:focus-visible { outline: 3px solid #2ce8f5; outline-offset: 2px; }
+.note { min-height: 3em; margin: 0 0 12px; } .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; } figure { margin: 0; } img { width: 100%; height: auto; display: block; image-rendering: pixelated; } figcaption { font-size: 15px; color: #c0cbdc; padding-top: 4px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Four ways to draw Lindenbrook</h1>
+<p>These are real frames from the game, not paintings. Every style can also be played: choose it in the game under Options.</p>
+<div class="tabs" role="group" aria-label="Art style" id="tabs"></div>
+<p class="note" id="note"></p>
+<div class="grid" id="grid"></div>
+<h2>Characters, equipment and colours</h2>
+<p>Drawn in the default style. The other styles recolour the same drawings.</p>
+<figure style="margin-top:16px"><img src="cast.png" alt="Sheet with the crew, townspeople, outfits, animals, 20 pieces of equipment, the fire engine, cars and the colour palette"></figure>
+</main>
+<script>
+const S = [['Sunny Storybook', 'Warm and bright with 32 colours. Friendly by day, and fire still stands out at night. This is the default.'], ['Ember Dusk', 'Cool blue shadows, glowing orange fire, visible dithering. More drama, but daytime scenes feel less cheerful.'], ['Toybox Pop', 'Few, very strong colours with flat areas, like plastic toys. Very readable on small screens, less mood at night.'], ['Pocket Pager', 'Green shades like an old handheld. Only danger and rescue are orange. A strong gimmick, but less cosy.']];
+const V = [['alarm', 'Phase 1: the alarm interrupts breakfast'], ['drive', 'Phase 2: driving at night with blue lights'], ['site', 'Phase 3: attic fire at dusk'], ['day', 'Phase 3: kitchen fire in daylight']];
+const tabs = document.getElementById('tabs'), note = document.getElementById('note'), grid = document.getElementById('grid');
+grid.innerHTML = V.map(v => `<figure><img width="960" height="540"><figcaption>${v[1]}</figcaption></figure>`).join('');
+function show(i) { [...tabs.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); note.textContent = S[i][1]; [...grid.querySelectorAll('img')].forEach((e, k) => { e.src = V[k][0] + '-' + i + '.png'; e.alt = V[k][1] + ' in the style ' + S[i][0]; }); }
+S.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s[0]; b.onclick = () => show(i); tabs.append(b); }); show(0);
+</script>
+</body>
+</html>
