@@ -1,0 +1,331 @@
+'use strict';
+/* Phase 3 – on site. Side view with the physics grid from sim.js. Levels live in sites.js. */
+const TRUCK_X = 58, SAFE_X = 128, WORN = ['scba', 'hazmat', 'thermal'];
+
+class Phase3 {
+  constructor(run) {
+    this.run = run; this.mi = run.mi; this.ms = MISSIONS[run.mi]; this.site = SITES[this.ms.site](); const S = this.site; this.sim = S.sim; this.t = 0; this.done = false; this.endT = 0; this.faints = 0; this.shocks = 0;
+    const g = run.gear; this.coat = [1, .75, .55][Save.up('coat')] * (g.J ? 1 : 1.7) * (g.T ? 1 : 1.3); this.p = { x: 118, y: S.G * 4, vx: 0, vy: 0, face: 1, ground: true, mode: 'walk', crouch: false, hp: 100, lungs: 100, walk: 0, inv: 0, tilt: 0, fall: 0, recoil: 0 };
+    this.stock = run.load.slice(); this.hands = []; this.cur = 0; this.worn = {}; this.air = this.airMax = 100 * [1, 1.4, 1.9][Save.up('air')]; this.maxHands = Save.up('belt') ? 3 : 2;
+    this.tank = this.tankMax = 100 * [1, 1.4, 1.9][Save.up('tank')]; this.endless = false; this.anchor = { x: 20, y: S.G * 4 - 14 }; this.hoseLen = 560 * [1, 1.35, 1.8][Save.up('hoselen')];
+    this.uses = { foam: 100, co2: 100, blanket: 2, medkit: 3, treats: 5, absorb: 100, cones: 1 }; this.drops = []; this.fx = []; this.busy = null; this.mini = null; this.placed = []; this.backup = []; this.carry = null; this.cam = 0; this.fade = 1; this.says = [];
+    this.vict = S.victims; this.objs = S.objectives; this.truckOpen = false; this.calls = 0; this.acc = 0; this.wind2 = Save.perk('wind'); this.rope = []; this.quietT = 0; this.tipT = 3; this.tipN = -1; this.lateBy = Math.max(0, (run.t1 + run.t2) - (run.par1 + run.par2));
+    this.buildLayers(); this.sim.start(); const pre = S.pre + clamp(this.lateBy * .4, 0, 14) - (Save.data.opt.relaxed ? S.pre * .5 : 0); this.t = -pre; for (let i = 0; i < pre * 30; i++) { if (S.script) S.script(this, 1 / 30, true); this.sim.step(); this.t += 1 / 30; } this.t = 0; this.handleEvents(true); this.preBurn();
+  }
+  enter() {
+    Sound.music('site'); UI.hud('p3'); UI.banner(this.ms.title, this.lateBy > 8 ? 'You are ' + Math.round(this.lateBy) + ' seconds late – the fire had time to grow.' : 'On site. Get your equipment from the truck.', 2.6); UI.setTimer(null); UI.phoneShow(this.ms, this.ms.info.length, false); UI.objectives(this.objs); UI.tools(this); UI.bars(this);
+    if (this.run.missing.length) this.speak('hilda', this.run.missing.length > 2 ? 'Is that... your PYJAMAS?' : 'No ' + GEAR[this.run.missing[0]].name.toLowerCase() + '? Be careful in there!', 4);
+  }
+  exit() { Sound.stopLoops(); UI.closeTruck(); UI.prompt(null); }
+  speak(who, text, t = 4) { UI.radio(who, text, t); }
+
+  /* ---------- layers ---------- */
+  buildLayers() {
+    const S = this.site, W = S.w * 4, H = S.h * 4; [this.bgCv, this.bgC] = mkCanvas(W, H); [this.fgCv, this.fgC] = mkCanvas(W, H); [this.sootCv, this.sootC] = mkCanvas(S.w, S.h); S.paintBg.forEach(f => f(this.bgC));
+    for (let i = 0; i < this.sim.mat.length; i++) this.paintCell(i); S.paintFg.forEach(f => f(this.fgC)); this.sim.dirty.clear();
+    this.fw = S.w * 2; this.fh = S.h * 2; this.flame = new Uint8Array(this.fw * this.fh); this.ovW = 0; this.sootIm = this.sootC.createImageData(S.w, S.h);
+  }
+  paintCell(i) {
+    const s = this.sim, w = s.w, x = i % w, y = i / w | 0, m = s.mat[i], c = this.fgC, X = x * 4, Y = y * 4, h = hash2(x, y), n = MATS[m].n, up = y > 0 ? s.mat[i - w] : 0, px = (col, a, b, d = 1, e = 1) => R(c, col, X + a, Y + b, d, e);
+    if (m === M.air || m === M.ash) { c.clearRect(X, Y, 4, 4); return; }
+    switch (n) {
+      case 'brick': { const st = this.site.brick || ['#b5574a', '#8f3f38', '#c96b5b']; px(st[0], 0, 0, 4, 4); px(st[1], 0, 3, 4, 1); px(st[1], (y % 2 ? 1 : 3), 0, 1, 3); if (h < .25) px(st[2], 0, 0, 2, 1); break; }
+      case 'stone': px('#8b95a7', 0, 0, 4, 4); px('#747f93', 0, 3, 4, 1); if (h < .3) px('#a3adbe', 1, 1, 2, 1); if (h > .8) px('#747f93', 2, 1, 1, 1); break;
+      case 'earth': { const top = !BLOCK[up] && up !== M.char; const grassy = this.site.turf !== 'road'; px('#7a4b35', 0, 0, 4, 4); if (h < .2) px('#5f3a2c', 1, 1, 2, 2); if (h > .85) px('#916045', 2, 2, 1, 1); if (top) { if (grassy) { px('#63c74d', 0, 0, 4, 2); px('#3e8948', 0, 2, 4, 1); if (h < .5) px('#8fe07a', 1, 0, 1, 1); } else { px('#8b95a7', 0, 0, 4, 1); px('#5a6276', 0, 1, 4, 3); } } else if (!grassy && y < this.site.G + 4) { px('#4d5569', 0, 0, 4, 4); if (h < .2) px('#5a6276', 1, 1, 2, 1); } break; }
+      case 'floor': px('#a9714b', 0, 0, 4, 4); px('#c98f5e', 0, 0, 4, 1); px('#8a5a3c', 0, 3, 4, 1); if (x % 5 === 0) px('#8a5a3c', 0, 0, 1, 4); break;
+      case 'beam': px('#8d5a3b', 0, 0, 4, 4); px('#a86f4a', 0, 0, 1, 4); px('#6e4330', 3, 0, 1, 4); if (h < .2) px('#6e4330', 1, 1, 1, 2); break;
+      case 'roof': { const rc = this.site.roof || [C.rust, C.wine, C.orange]; px(rc[0], 0, 0, 4, 4); px(rc[1], 0, 3, 4, 1); px(rc[1], (y % 2 ? 0 : 2), 1, 1, 3); if (h < .3) px(rc[2], 1, 0, 2, 1); break; }
+      case 'glass': px('#9fe3f5', 1, 0, 2, 4); px('#ffffff', 1, y % 3, 1, 1); px('#5a6988', 0, 0, 1, 4); px('#5a6988', 3, 0, 1, 4); break;
+      case 'door': px('#9c4b36', 0, 0, 4, 4); px('#733e39', 0, 0, 1, 4); px('#733e39', 3, 0, 1, 4); if (y % 4 === 0) px('#be6a4a', 1, 0, 2, 1); break;
+      case 'metal': px('#8b9bb4', 0, 0, 4, 4); px('#c0cbdc', 0, 0, 4, 1); px('#5a6988', 0, 3, 4, 1); break;
+      case 'char': px('#2a2230', 0, 0, 4, 4); px('#181425', h * 3 | 0, 1, 1, 2); if (h < .3) px('#4b4150', 1, 0, 2, 1); break;
+      case 'plat': px('#a9714b', 0, 0, 4, 2); px('#d09a6a', 0, 0, 4, 1); px('#733e39', 0, 2, 4, 1); break;
+      case 'branch': px('#733e39', 0, 0, 4, 3); px('#b86f50', 0, 0, 4, 1); break;
+      case 'trunk': case 'log': px('#7d4a37', 0, 0, 4, 4); px('#5c332b', 0, 3, 4, 1); if (h < .4) px('#5c332b', h * 9 | 0, 1, 1, 1); if (h > .7) px('#a0664a', 1, 0, 2, 1); break;
+      case 'rubble': px('#7b8396', 0, 0, 4, 4); px('#5a6276', h * 3 | 0, 2, 2, 2); px('#a3adbe', 1, 0, 2, 1); break;
+      case 'hay': px('#e2b03f', 0, 0, 4, 4); px('#c08a2a', h * 4 | 0, 1, 1, 2); px('#ffd977', h * 7 % 4 | 0, 0, 1, 1); if (y % 4 === 3) px('#a8741f', 0, 3, 4, 1); break;
+      case 'leaf': { const auto = this.site.autumn && this.site.autumn(x, y); const a = auto ? ['#d77643', '#be4a2f', '#feae34'] : ['#3e8948', '#265c42', '#63c74d']; px(a[0], 0, 0, 4, 4); px(a[1], h * 4 | 0, 2, 2, 2); if (h < .55) px(a[2], h * 5 | 0, 0, 2, 1); break; }
+      case 'grass': c.clearRect(X, Y, 4, 4); for (let k = 0; k < 4; k++) { const q = hash2(x, y, k), hh = 1 + (q * 4 | 0); px(k % 2 ? '#c9a23c' : '#a8b545', k, 4 - hh, 1, hh); } break;
+      case 'grease': px('#f2c14e', 0, 0, 4, 4); px('#fff0b0', 1, 0, 2, 1); break;
+      case 'oil': c.clearRect(X, Y, 4, 4); px('#231c3a', 0, 2, 4, 2); px('#6b4a8f', h * 3 | 0, 2, 2, 1); break;
+      case 'chem': c.clearRect(X, Y, 4, 4); px('#7fd13b', 0, 1, 4, 3); px('#d8ff8a', h * 3 | 0, 1, 1, 1); break;
+      case 'plastic': px(C.flame, 0, 0, 4, 4); px(C.amber, 1, 0, 2, 3); px(C.yellow, 1, 1, 1, 1); break;
+      default: px('#b86f50', 0, 0, 4, 4);
+    }
+  }
+  preBurn() { const s = this.sim; for (let i = 0; i < s.mat.length; i++) if (s.burn[i] > 0) this.charDots(i, 4); for (const i of s.dirty) this.paintCell(i); s.dirty.clear(); }
+  charDots(i, n) { const x = (i % this.sim.w) * 4, y = (i / this.sim.w | 0) * 4; this.fgC.globalCompositeOperation = 'source-atop'; for (let k = 0; k < n; k++) R(this.fgC, k % 3 ? '#2a2230' : '#3e2731', x + (Math.random() * 4 | 0), y + (Math.random() * 4 | 0)); this.fgC.globalCompositeOperation = 'source-over'; }
+
+  /* ---------- collision ---------- */
+  free(x, y, h) { const s = this.sim, x0 = Math.floor((x - 4) / 4), x1 = Math.floor((x + 3.9) / 4), y0 = Math.floor((y - h) / 4), y1 = Math.floor((y - .1) / 4); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (s.blockAt(i, j)) return false; return true; }
+  floorAt(x, y, drop) { const s = this.sim, j = Math.floor(y / 4), top = Math.abs(y - j * 4) < .6; for (let i = Math.floor((x - 4) / 4); i <= Math.floor((x + 3.9) / 4); i++) { if (s.blockAt(i, j)) return 1; if (top && !drop && s.platAt(i, j)) return 2; } return 0; }
+  bodyMove(b, h, dt, drop) { // moves b.x/b.y by its velocity; 1px steps
+    let nx = b.vx * dt + (b.rx || 0); const sx = Math.trunc(nx); b.rx = nx - sx; for (let k = 0; k < Math.abs(sx); k++) { const d = sign(sx); if (this.free(b.x + d, b.y, h)) { b.x += d; if (b.ground && !this.floorAt(b.x, b.y, false)) for (const q of [4, 8]) if (this.floorAt(b.x, b.y + q, false) && this.free(b.x, b.y + q, h)) { b.y += q; break; } } else { let ok = false; if (b.ground) for (const q of [4, 8]) if (this.free(b.x + d, b.y - q, h)) { b.x += d; b.y -= q; ok = true; break; } if (!ok) { b.vx = 0; break; } } }
+    let ny = b.vy * dt + (b.ry || 0); const sy = Math.trunc(ny); b.ry = ny - sy; b.ground = false; if (sy >= 0) { for (let k = 0; k <= sy; k++) { if (this.floorAt(b.x, b.y, drop)) { b.ground = true; b.y = Math.round(b.y); b.vy = 0; b.ry = 0; break; } if (k < sy) b.y += 1; } } else for (let k = 0; k < -sy; k++) { if (this.free(b.x, b.y - 1, h)) b.y -= 1; else { b.vy = 0; break; } }
+    b.x = clamp(b.x, 5, this.site.w * 4 - 6);
+  }
+
+  /* ---------- update ---------- */
+  update(dt) {
+    if (this.fade > 0 && !this.fainting) this.fade = Math.max(0, this.fade - dt * 2); if (this.truckOpen) dt *= .3; const S = this.site, sim = this.sim; this.t += dt;
+    this.acc += dt; let n = 0; while (this.acc >= 1 / 30 && n < 3) { this.acc -= 1 / 30; n++; if (S.script) S.script(this, 1 / 30, false); this.stepPlaced(1 / 30); sim.step(); this.stepFlame(); this.handleEvents(); } if (n === 3) this.acc = 0;
+    if (this.done) { this.endT += dt; if (this.endT > 2.6 && !this.left) { this.left = true; this.finish(); } } else this.t3 = this.t;
+    this.updatePlayer(dt); this.updateDrops(dt); this.updateVictims(dt); this.updateFx(dt); this.updateBackup(dt); this.updateRope(dt);
+    this.cam = lerp(this.cam, clamp(this.p.x + this.p.face * 34 - VIEW.w / 2, 0, S.w * 4 - VIEW.w), Math.min(1, dt * 4));
+    if (!this.done) this.checkGoals(dt); this.tips(dt); UI.bars(this); UI.toolState(this);
+    Sound.loop('fire', clamp(sim.burning / 160, 0, 1)); Sound.loop('pump', this.placed.some(q => q.kind === 'pump' || q.kind === 'fan') ? .7 : 0);
+  }
+  handleEvents(silent) {
+    const e = this.sim.events; let steam = 0; for (let k = 0; k < e.length; k += 3) { const x = e[k + 1] * 4 + 2, y = e[k + 2] * 4 + 2; if (silent) continue; if (e[k] === 1 && steam++ < 8) { this.fx.push({ k: 'steam', x, y, vx: rnd.range(-8, 8), vy: -26, t: .9 }); } else if (e[k] === 2 && Math.random() < .3) this.fx.push({ k: 'ember', x, y, vx: rnd.range(-20, 20), vy: rnd.range(-40, -10), t: 1.2 }); else if (e[k] === 3) { this.glassFx(x, y); } else if (e[k] === 4) this.greaseBoom(x, y); else if (e[k] === 5) this.chemBoom(x, y); } if (steam && Math.random() < .3) Sound.play('steam'); e.length = 0;
+    for (const i of this.sim.dirty) this.paintCell(i); this.sim.dirty.clear();
+  }
+  glassFx(x, y) { if (this.gT !== undefined && this.t - this.gT < .1) return; this.gT = this.t; Sound.play('glass'); for (let i = 0; i < 9; i++) this.fx.push({ k: 'bit', c: C.cyan, x, y: y + rnd.range(-8, 8), vx: rnd.range(-50, 50), vy: rnd.range(-60, 10), t: .8 }); }
+  greaseBoom(x, y) {
+    if (this.boomT && this.t - this.boomT < 1.2) return; this.boomT = this.t; Sound.play('boom'); Game.bump(9); const cx = x / 4 | 0, cy = y / 4 | 0, s = this.sim; for (let j = -7; j <= 2; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i, j) < 7 && s.ok(cx + i, cy + j)) { const k = s.i(cx + i, cy + j); s.temp[k] += 260; if (Math.random() < .35) s.ignite(cx + i, cy + j); }
+    for (let i = 0; i < 40; i++) this.fx.push({ k: 'ember', x, y, vx: rnd.range(-110, 110), vy: rnd.range(-140, -10), t: rnd.range(.5, 1.3) }); if (dist(this.p.x, this.p.y - 10, x, y) < 70) this.hurt(26, 'burn'); UI.toast('WATER ON GREASE! Never do that. Use the blanket or foam.', 4);
+  }
+  chemBoom(x, y) { if (this.boomT && this.t - this.boomT < .8) return; this.boomT = this.t; Sound.play('boom'); Game.bump(5); const s = this.sim, cx = x / 4 | 0, cy = y / 4 | 0; for (let j = -5; j <= 0; j++) for (let i = -5; i <= 5; i++) if (!s.blockAt(cx + i, cy + j)) { const k = s.i(cx + i, cy + j); s.smoke[k] = 1.1; s.tox[k] = 1; } UI.toast('It reacts with water! Use foam or oil binder.', 3.5); }
+
+  hurt(n, kind) {
+    const p = this.p; if (p.inv > 0 && kind !== 'smoke' && kind !== 'heat') return; p.hp -= n * (Save.data.opt.relaxed ? .6 : 1); if (kind !== 'heat' && kind !== 'smoke') { p.inv = .8; Sound.play('hurt'); Game.bump(4); } this.busy = null; if (p.hp <= 0) this.faint();
+  }
+  faint() {
+    if (this.fainting || this.done) return; if (this.wind2) { this.wind2 = false; this.p.hp = 45; this.p.lungs = 60; UI.toast('Second wind! Back on your feet.', 3); Sound.play('ok'); return; }
+    this.fainting = 1.6; this.faints++; Sound.play('bad'); this.dropVictim();
+  }
+  updateFaint(dt) { this.fainting -= dt; this.fade = clamp(1.6 - this.fainting, 0, 1); if (this.fainting <= 0) { const p = this.p; this.fainting = 0; p.x = 118; p.y = this.site.G * 4; p.vx = p.vy = 0; p.mode = 'walk'; p.hp = 70; p.lungs = 100; this.air = Math.max(this.air, 40); this.speak('theo', 'Got you! Breathe. You were out cold. Slower next time, okay?', 5); this.run.t3x = (this.run.t3x || 0) + 15; } }
+
+  head() { const p = this.p; return [p.x + p.face * 2, p.y - (p.crouch ? 8 : 18)]; }
+  updatePlayer(dt) {
+    const p = this.p, S = this.site, sim = this.sim; if (this.fainting > 0) { this.updateFaint(dt); return; } p.inv -= dt; p.recoil = Math.max(0, p.recoil - dt * 5);
+    let ax = this.done || this.truckOpen ? { x: 0, y: 0 } : Input.axis(); const using = !this.done && !this.truckOpen && (Input.down('fire') || Input.mouse.down), tool = this.hands[this.cur];
+    if (this.mini) { this.updateMini(dt); ax = { x: 0, y: 0 }; }
+    if (this.busy) { const b = this.busy; if (Math.abs(ax.x) > .4 || (Input.pressed('jump'))) this.busy = null; else { b.t += dt * (Save.perk('steady') ? 1.6 : 1); UI.prompt(b.label, b.t / b.time); if (b.t >= b.time) { this.busy = null; b.fn(); } ax = { x: 0, y: 0 }; } }
+    const kbAim = using && Input.down('fire') && !Input.mouse.down && ['hose', 'foam', 'co2'].includes(tool); if (kbAim) { p.tilt = clamp(p.tilt + ax.y * dt * 2.4, -1.45, .9); if (p.mode === 'walk') ax = { x: ax.x * .5, y: 0 }; } else if (!using) p.tilt = lerp(p.tilt, -.12, dt * 3);
+    const wantCrouch = ax.y > .55 && p.mode === 'walk'; if (wantCrouch && p.ground) p.crouch = true; else if (p.crouch && !wantCrouch && this.free(p.x, p.y, 20)) p.crouch = false; const h = p.crouch ? 11 : 20, wd = sim.waterAt(p.x, p.y - 6), deep = sim.waterAt(p.x, p.y - 14) > .4;
+    let v = 76 * (Save.perk('sprint') ? 1.12 : 1) * (p.crouch ? .52 : 1) * (this.carry ? (Save.perk('strong') ? .95 : this.carry.animal ? .9 : .7) : 1) * (this.worn.hazmat ? .85 : 1) * (this.run.gear.O ? 1 : .88) * (wd > .4 ? (deep ? .5 : .7) : 1); if (using && ['hose', 'saw'].includes(tool)) v *= .65;
+    if (p.mode === 'climb') this.climb(ax, dt, v);
+    else {
+      p.vx = lerp(p.vx, ax.x * v, Math.min(1, dt * (p.ground ? 16 : 6))); p.vy = Math.min(p.vy + (deep ? 180 : 520) * dt, deep ? 60 : 330);
+      if (Input.pressed('jump') && (p.ground || deep) && !this.done && !this.truckOpen && !this.mini) { p.vy = this.carry && !this.carry.animal ? -128 : -158; p.ground = false; Sound.play('jump'); }
+      const wasAir = !p.ground, y0 = p.y, drop = p.crouch && Input.pressed('jump') || (ax.y > .8 && this.onPlat() && (p.dropT = (p.dropT || 0) + dt) > .35); if (!(ax.y > .8)) p.dropT = 0; this.bodyMove(p, h, dt, drop);
+      if (p.ground) { if (wasAir && p.fall > 58) this.land(p.fall); p.fall = 0; } else if (p.y > y0) p.fall += p.y - y0; else p.fall = 0;
+      if (Math.abs(ax.x) > .2) { p.face = sign(ax.x); const o = p.walk | 0; p.walk += dt * Math.abs(p.vx) / 9; if (p.ground && (p.walk | 0) !== o && (p.walk | 0) % 2 === 0) Sound.play(wd > .2 ? 'splash' : 'step'); }
+      if (ax.y < -.5 || (ax.y > .5)) { const sg = this.findClimb(ax.y < 0); if (sg && !kbAim) { p.mode = 'climb'; p.seg = sg.s; p.ct = sg.t; p.vx = p.vy = 0; p.crouch = false; p.fall = 0; } }
+    }
+    if (p.y > S.h * 4 + 20) { p.y = S.G * 4; }
+    // hose reach
+    if (this.hands.includes('hose')) { const d = dist(p.x, p.y, this.anchor.x, this.anchor.y); if (d > this.hoseLen) { const k = this.hoseLen / d, nx = this.anchor.x + (p.x - this.anchor.x) * k; if (this.free(nx, p.y, h)) p.x = nx; else p.vx = 0; if (!this.hoseMsg || this.t - this.hoseMsg > 4) { this.hoseMsg = this.t; UI.toast('The hose does not reach further.', 1.6); } } }
+    this.exposure(dt); if (this.done) { UI.prompt(null); return; }
+    if (Input.pressed('swap') && this.hands.length) { this.cur = (this.cur + 1) % this.hands.length; Sound.play('click'); UI.tools(this); } if (Input.pressed('drop')) this.dropVictim();
+    this.aim(using, kbAim); this.sprayOn = false; if (using && !this.busy && !this.mini) this.useTool(tool, dt); else { this.useT = 0; this.usedOnce = false; } Sound.loop('spray', this.sprayOn ? 1 : 0); Sound.loop('saw', this.sawOn ? 1 : 0); this.sawOn = false;
+    if (!this.busy && !this.mini) this.interact();
+  }
+  onPlat() { return this.floorAt(this.p.x, this.p.y, false) === 2; }
+  land(f) { const c = this.placed.find(q => q.kind === 'cushion' && Math.abs(q.x - this.p.x) < 30 && Math.abs(this.p.y - q.y) < 30); if (c) { this.p.vy = -120; this.p.ground = false; Sound.play('jump'); c.sq = 1; return; } const n = (f - 58) * .7 * (this.run.gear.M ? 1 : 1.5); if (n > 4) { this.hurt(n, 'fall'); UI.toast('Ouch! That was high.', 1.6); } }
+  climbables() { return this.site.climbs.concat(this.placed.filter(q => q.kind === 'ladder').map(q => q.seg)); }
+  findClimb(up) {
+    const p = this.p; let best = null, bd = 9; for (const s of this.climbables()) { const len = s.y0 - s.y1; if (len < 6) continue; const t = clamp((s.y0 - p.y) / len, 0, 1); if (p.y > s.y0 + 5 || p.y < s.y1 - 5) continue; if (up && t > .97) continue; if (!up && t < .05) continue; if (!up && s.y1 < p.y - 5 && !(t > .9)) continue; const x = lerp(s.x0, s.x1, t), d = Math.abs(x - p.x); if (s.stairs && up && t > .15) continue; if (d < bd) { bd = d; best = { s, t: s.stairs ? t : t }; } } return best;
+  }
+  climb(ax, dt, v) {
+    const p = this.p, s = p.seg, len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0); let u = -ax.y; if (s.stairs) { const d = sign(s.x1 - s.x0); if (Math.abs(ax.x) > Math.abs(ax.y)) u = ax.x * d; } const spd = (s.stairs ? .8 : .74) * v; p.ct += u * spd * dt / len; p.walk += Math.abs(u) * dt * 7; if (Math.abs(ax.x) > .3) p.face = sign(ax.x);
+    const t = clamp(p.ct, 0, 1); p.x = lerp(s.x0, s.x1, t); p.y = lerp(s.y0, s.y1, t); p.vx = p.vy = 0; const off = () => { p.mode = 'walk'; p.ground = false; p.vy = 0; p.fall = 0; p.y = Math.round(p.y); };
+    if (p.ct >= 1.01) { off(); p.x = s.x1; p.y = s.y1; if (s.exit) p.x += s.exit * 9; } else if (p.ct <= -.01) { off(); p.x = s.x0; p.y = s.y0; }
+    else if (!s.stairs && Math.abs(ax.x) > .55 && Math.abs(ax.y) < .5) { const d = sign(ax.x); for (const q of [0, -2, -4, -6, -8, 2, 4]) for (const o of [9, 13]) if (this.free(p.x + d * o, p.y + q, 20)) { const y = p.y + q; let ok = false; for (let k = 0; k <= 60; k++) if (this.floorAt(p.x + d * o, Math.round(y + k), false)) { ok = true; break; } if (!ok && Math.abs(q) > 0) continue; p.x += d * o; p.y = y; off(); return; } }
+    if (Input.pressed('jump')) { off(); p.vx = p.face * 60; }
+  }
+  exposure(dt) {
+    const p = this.p, sim = this.sim, [hx, hy] = this.head(), sm = sim.smokeAt(hx, hy), ix = Math.floor(hx / 4), iy = Math.floor(hy / 4), tox = sim.ok(ix, iy) ? sim.tox[sim.i(ix, iy)] : 0, under = sim.waterAt(hx, hy) > .5, scba = this.worn.scba && this.air > 0, hz = this.worn.hazmat;
+    this.inSmoke = sm > .12; if (sm > .1 || under) { if (scba) { this.air -= dt * 1.7; if (this.air <= 25 && !this.airWarn) { this.airWarn = 1; UI.toast('Air is running low! Get out.', 2.4); Sound.play('bad'); } } else if (!(hz && tox > .5)) { p.lungs -= dt * (under ? 16 : sm * (tox > .5 ? 26 : 17)) * (Save.perk('lungs') ? .65 : 1) * (Save.data.opt.relaxed ? .6 : 1); this.cough = (this.cough || 0) - dt; if (this.cough <= 0) { this.cough = 1.4; this.fx.push({ k: 'txt', s: under ? 'blub' : '*cough*', x: hx, y: hy - 12, vx: 0, vy: -12, t: .9 }); } } } else p.lungs = Math.min(100, p.lungs + dt * 14);
+    if (p.lungs <= 0) { p.lungs = 0; this.faint(); } if (sm < .05 && Math.abs(p.x - TRUCK_X) < 80 && this.air < this.airMax) this.air = Math.min(this.airMax, this.air + dt * 9);
+    let hot = 0; for (const dy of [2, 8, 15]) if (dy < (p.crouch ? 10 : 20)) for (const dx of [-3, 3]) { const q = Math.floor((p.x + dx) / 4), r = Math.floor((p.y - dy) / 4); if (!sim.ok(q, r)) continue; const k = sim.i(q, r); hot = Math.max(hot, sim.temp[k] + (sim.burn[k] > 0 ? 60 : 0)); } this.heat = hot; if (hot > 105) { this.hurt(Math.min(30, (hot - 105) * .055) * this.coat * dt, 'heat'); if (Math.random() < dt * 8) this.fx.push({ k: 'ember', x: p.x, y: p.y - 10, vx: rnd.range(-30, 30), vy: -40, t: .5 }); if (!this.hotSnd || this.t - this.hotSnd > .7) { this.hotSnd = this.t; Sound.play('hurt'); } } else if (hot < 60) p.hp = Math.min(100, p.hp + dt * 1.4);
+  }
+
+  /* ---------- tools ---------- */
+  aim(using, kb) { const p = this.p, hx = p.x + p.face * 6, hy = p.y - (p.crouch ? 6 : 11); if (Input.mouse.down || (Input.mouse.moved && !kb && !Input.touch)) { const mx = Input.mouse.x + this.cam, my = Input.mouse.y; this.ang = Math.atan2(my - hy, mx - hx); if (using && Math.abs(mx - p.x) > 6) p.face = mx > p.x ? 1 : -1; } else this.ang = p.face > 0 ? p.tilt : Math.PI - p.tilt; this.hx = hx; this.hy = hy; }
+  useTool(id, dt) {
+    const p = this.p, s = this.sim; this.useT = (this.useT || 0) + dt; const once = !this.usedOnce;
+    if (!id) { if (once) { this.usedOnce = true; if (this.nearTruck()) return; UI.toast('Your hands are empty. Get equipment from the truck.', 1.8); } return; }
+    if (id === 'hose') {
+      if (!this.endless && this.tank <= 0) { if (once) { this.usedOnce = true; Sound.play('bad'); UI.toast('The tank is empty! Connect a hydrant, use a pump at open water – or wait for the refill.', 3); } return; } if (!this.endless) this.tank = Math.max(0, this.tank - dt * 3); this.sprayOn = true; const pw = [1, 1.3, 1.65][Save.up('press')], n = 2 + (Math.random() < .5); for (let i = 0; i < n; i++) { const a = this.ang + rnd.range(-.05, .05), v = 285 * Math.sqrt(pw) * rnd.range(.92, 1.06); this.drops.push({ k: 'water', x: this.hx + Math.cos(a) * 6, y: this.hy + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2.2, pw }); } if (p.ground) p.vx -= Math.cos(this.ang) * 22 * dt * pw;
+    } else if (id === 'foam' || id === 'co2') {
+      if (this.uses[id] <= 0) { if (once) { this.usedOnce = true; UI.toast('Empty. Swap it for something else at the truck.', 2); } return; } this.uses[id] -= dt * (id === 'foam' ? 5.5 : 6.5); this.sprayOn = true; for (let i = 0; i < 2; i++) { const a = this.ang + rnd.range(-.16, .16), v = rnd.range(130, 185); this.drops.push({ k: id, x: this.hx + Math.cos(a) * 6, y: this.hy + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: id === 'co2' ? .5 : 1.2, pw: 1 }); }
+    } else if (id === 'saw') { this.sawOn = true; if (this.useT > .09) { this.useT = 0; this.cut(p.face, [M.log, M.leaf, M.branch, M.door, M.beam, M.furn, M.grass, M.trunk], 2); } }
+    else if (id === 'axe') { if (once || this.useT > .42) { this.usedOnce = true; this.useT = 0; this.swing = .2; Sound.play('chop'); const n = this.cut(p.face, [M.door, M.glass, M.rubble, M.furn, M.leaf, M.grass, M.beam], 9); if (n) Game.bump(2); } }
+    else if (once) { this.usedOnce = true; this.deploy(id); }
+    else if (id === 'absorb' && this.useT > .12) { this.useT = 0; this.sprinkle(); }
+  }
+  cut(face, mats, n) { const p = this.p, s = this.sim, cx = Math.floor(p.x / 4), y1 = Math.floor((p.y - 1) / 4), y0 = Math.floor((p.y - (p.crouch ? 12 : 23)) / 4); let done = 0; for (let d = 1; d <= 5 && done < n; d++) for (let y = y1; y >= y0 && done < n; y--) { const x = cx + face * d; if (!s.ok(x, y)) continue; const m = s.mat[s.i(x, y)]; if (mats.includes(m) || (m === M.char && d < 5)) { if (this.site.keep2 && this.site.keep2(x, y)) continue; if (m === M.glass) this.glassFx(x * 4, y * 4); s.set(x, y, M.air); done++; const dr = this.site.doors.find(q => q.x === x && y <= q.y && y > q.y - q.h); if (dr) { for (let k = 0; k < dr.h; k++) s.set(dr.x, dr.y - k, M.air); dr.broken = true; dr.open = true; } this.fx.push({ k: 'bit', c: m === M.glass ? C.cyan : m === M.leaf ? C.lime : C.tan, x: x * 4, y: y * 4, vx: rnd.range(-50, 50), vy: rnd.range(-70, 0), t: .7 }); } } return done; }
+  sprinkle() { const p = this.p, s = this.sim; if (this.uses.absorb <= 0) return; this.uses.absorb -= 1.6; const cx = Math.floor((p.x + p.face * 8) / 4), cy = Math.floor(p.y / 4); let n = 0; for (let j = -3; j <= 2; j++) for (let i = -4; i <= 4; i++) if (s.ok(cx + i, cy + j)) { const k = s.i(cx + i, cy + j); if ((s.mat[k] === M.oil || s.mat[k] === M.chem) && n < 2) { s.set(cx + i, cy + j, M.air); n++; } } for (let i = 0; i < 3; i++) this.fx.push({ k: 'bit', c: C.sand, x: p.x + p.face * 8, y: p.y - 12, vx: p.face * rnd.range(5, 40), vy: rnd.range(-30, 10), t: .5 }); }
+  hold(label, time, fn) { this.busy = { label, time, t: 0, fn }; Sound.play('click'); }
+  removeTool(id) { const i = this.hands.indexOf(id); if (i >= 0) this.hands.splice(i, 1); this.cur = clamp(this.cur, 0, Math.max(0, this.hands.length - 1)); UI.tools(this); }
+  deploy(id) {
+    const p = this.p, s = this.sim, S = this.site, gx = p.x + p.face * 10;
+    if (id === 'ladder') {
+      if (!p.ground) return; let x = p.x + p.face * 7; if (!this.free(x, p.y, 8)) x = p.x; const len = 34; let top = p.y, cx = Math.floor(x / 4), blocked = false; for (let k = 1; k <= len; k++) { const y = Math.floor(p.y / 4) - k; if (y < 1) break; if (s.blockAt(cx, y)) { blocked = true; break; } top = y * 4; } if (p.y - top < 24) { UI.toast('No space for a ladder here.', 1.6); return; }
+      this.hold('Setting up the ladder', 1.4, () => { this.removeTool('ladder'); this.placed.push({ kind: 'ladder', x, y: p.y, seg: { x0: x, y0: p.y, x1: x, y1: top } }); Sound.play('load'); if (this.mi < 2) UI.toast(Input.touch ? 'Push the stick up to climb, sideways to step off.' : 'W / Up to climb. Left or right to step off.', 3); });
+    } else if (id === 'fan') this.hold('Starting the fan', 1.2, () => { this.removeTool('fan'); const f = { x: Math.floor(gx / 4), y: Math.floor(p.y / 4) - 1, dir: p.face }; s.fans.push(f); this.placed.push({ kind: 'fan', x: gx, y: p.y, f, face: p.face }); });
+    else if (id === 'cushion') { if (!this.free(p.x + p.face * 24, p.y, 8)) { UI.toast('Not enough room here.', 1.6); return; } this.hold('Inflating the cushion', 2.2, () => { this.removeTool('cushion'); this.placed.push({ kind: 'cushion', x: p.x + p.face * 22, y: p.y, sq: 0 }); Sound.play('ok'); }); }
+    else if (id === 'monitor') this.hold('Setting up the water cannon', 1.5, () => { this.removeTool('monitor'); this.placed.push({ kind: 'monitor', x: gx, y: p.y, a: -.55, face: p.face }); UI.toast('It turns towards the nearest fire by itself. It shares the water supply.', 3); });
+    else if (id === 'pump') { const z = S.waters.find(q => p.x > q.x0 * 4 - 14 && p.x < q.x1 * 4 + 14); const deep = s.waterAt(p.x, p.y - 2) > .3; if (!z && !deep) { UI.toast('Place the pump at open water or in the flooded area.', 2.2); return; } this.hold('Starting the pump', 1.8, () => { this.removeTool('pump'); this.placed.push({ kind: 'pump', x: p.x, y: p.y, drain: !z }); if (z) { this.endless = true; this.anchor = { x: p.x, y: p.y - 6 }; UI.toast('Pump running. The hose never runs dry now.', 2.6); } Sound.play('ok'); }); }
+    else if (id === 'cones') { const z = S.coneZone; if (!z || p.x < z[0] * 4 || p.x > z[1] * 4) { UI.toast(z ? 'Place the cones on the open road, where the traffic comes from.' : 'No traffic to stop here.', 2); return; } this.hold('Setting up cones', 1.2, () => { this.removeTool('cones'); this.placed.push({ kind: 'cones', x: p.x, y: p.y }); S.flags.cones = this.t; Sound.play('ok'); }); }
+    else if (id === 'blanket') { const cx = Math.floor(gx / 4), cy = Math.floor((p.y - 12) / 4); let n = 0; for (let j = -5; j <= 4; j++) for (let i = -6; i <= 6; i++) if (s.ok(cx + i, cy + j)) { const k = s.i(cx + i, cy + j); if (s.burn[k] > 0 && FLAM[s.mat[k]]) n++; } if (!n) { UI.toast('Get close to a small fire first.', 1.6); return; } this.hold('Covering the fire', .6, () => { for (let j = -5; j <= 4; j++) for (let i = -6; i <= 6; i++) if (s.ok(cx + i, cy + j)) { const k = s.i(cx + i, cy + j); s.burn[k] = 0; s.temp[k] = 40; if (FLAM[s.mat[k]]) s.foam[k] = Math.max(s.foam[k], .5); } this.uses.blanket--; this.fx.push({ k: 'cloth', x: gx, y: p.y - 14, vx: 0, vy: 0, t: 1 }); Sound.play('ok'); if (this.uses.blanket <= 0) this.removeTool('blanket'); UI.tools(this); }); }
+    else if (id === 'medkit') { if (p.hp > 90 && p.lungs > 90) { UI.toast('You are fine. Use it next to an injured person.', 1.8); return; } this.hold('Patching yourself up', 1.2, () => { p.hp = 100; p.lungs = 100; this.useMed(); }); }
+    else if (id === 'treats') { if (this.uses.treats <= 0) return; this.uses.treats--; Sound.play('jump'); this.treatT = 7; for (let i = 0; i < 5; i++) this.fx.push({ k: 'bit', c: C.flame, x: gx, y: p.y - 12, vx: p.face * rnd.range(10, 60), vy: rnd.range(-80, -20), t: 1 }); for (const v of this.vict) if (v.animal && !v.safe && dist(v.x, v.y, p.x, p.y) < 190) { v.calm = true; v.say = v.kind === 'cat' ? 'Meow?' : '!'; v.sayT = 1.5; } }
+    else if (id === 'hydrant') { if (S.hydrant === undefined) UI.toast('There is no hydrant here.', 1.6); else UI.toast('Stand next to the hydrant.', 1.6); } else if (id === 'spreader') UI.toast('Stand next to a wreck or a jammed shutter.', 1.8); else if (id === 'absorb') this.sprinkle();
+  }
+  useMed() { this.uses.medkit--; Sound.play('ok'); if (this.uses.medkit <= 0) this.removeTool('medkit'); UI.tools(this); }
+  nearTruck() { return this.p.x < 126 && Math.abs(this.p.y - this.site.G * 4) < 14; }
+
+  /* ---------- context actions ---------- */
+  interact() {
+    const p = this.p, S = this.site, s = this.sim, go = Input.pressed('use'), list = []; const add = (d, label, fn, prio = 0) => list.push({ d: d - prio * 6, label, fn });
+    if (this.carry) { const safe = p.x < SAFE_X; UI.prompt(safe ? 'Hand over ' + this.carry.name : 'Put down ' + this.carry.name); if (go) { if (safe) this.deliver(this.carry); else this.dropVictim(); } if (safe && p.x < SAFE_X - 14) this.deliver(this.carry); return; }
+    if (this.nearTruck() && !this.carry) add(p.x < 122 ? 14 : 20, 'Open the truck', () => this.openTruck());
+    for (const v of this.vict) if (!v.safe && !v.falling) { const d = Math.hypot((v.x - p.x) * .9, (v.y - p.y)); if (d > 17) continue; if (v.trapped) { if (v.jam) add(d, this.hands.includes('spreader') ? 'Open the wreck' : 'Trapped! You need the spreader', () => { if (this.hands.includes('spreader')) this.startMini(v); else Sound.play('bad'); }, 2); continue; } if ((v.ko || v.injured) && this.hands.includes('medkit')) add(d - 2, 'Give first aid to ' + v.name, () => this.hold('Giving first aid', 1.6, () => { v.ko = false; v.injured = false; v.air = 100; v.treated = true; this.useMed(); v.say = 'Thank you!'; v.sayT = 2; }), 3); else add(d, (v.animal ? 'Pick up ' : 'Carry ') + v.name, () => { this.carry = v; v.held = true; if (v.kind === 'cat') Sound.play('meow'); else Sound.play('ok'); }, 2); }
+    for (const a of S.acts) if (!a.done && (!a.when || a.when(this))) { const d = Math.hypot(a.x * 4 - p.x, (a.y * 4 - p.y) * .8); if (d < (a.r || 15)) { const need = a.need && !this.hands.includes(a.need); add(d, need ? a.label + ' – needs: ' + ITEMS[a.need].name : a.label, () => { if (need) { Sound.play('bad'); return; } if (a.mini) this.startMini(a); else this.hold(a.doing || a.label, a.time || .8, () => { if (!a.repeat) a.done = true; a.run(this); }); }, 1); } }
+    if (S.hydrant !== undefined && !this.endless && Math.abs(p.x - S.hydrant * 4) < 16 && this.hands.includes('hydrant')) add(4, 'Connect the hydrant', () => this.hold('Connecting', 2, () => { this.endless = true; this.anchor = { x: S.hydrant * 4, y: S.G * 4 - 8 }; this.removeTool('hydrant'); Sound.play('ok'); UI.toast('Hydrant connected. The hose never runs dry now.', 2.6); }), 2);
+    for (const d of S.doors) if (!d.broken) { const dd = Math.hypot(d.x * 4 + 2 - p.x, (d.y + 1) * 4 - p.y); if (dd < 15) { if (d.locked && !d.open) add(dd, d.shutter ? 'Jammed shutter' + (this.hands.includes('spreader') ? ' – use the spreader' : ' – needs the spreader') : this.hands.includes('axe') ? 'Chop the door open' : 'Force the door', () => { if (d.shutter) { if (this.hands.includes('spreader')) this.startMini(d); else Sound.play('bad'); } else this.hold('Forcing the door', this.hands.includes('axe') ? .7 : 3.2, () => { d.locked = false; this.setDoor(d, true); Sound.play('chop'); }); }); else if (d.window) add(dd + 3, 'Break the window', () => this.hold('Breaking the window', this.hands.includes('axe') ? .3 : 1.2, () => { d.broken = true; this.setDoor(d, true); this.glassFx(d.x * 4, (d.y - 2) * 4); })); else add(dd, d.open ? 'Close the door' : 'Open the door', () => { this.setDoor(d, !d.open); Sound.play('door'); }); } }
+    for (const q of this.placed) if (['ladder', 'fan', 'cushion', 'pump', 'monitor'].includes(q.kind) && Math.abs(q.x - p.x) < 12 && Math.abs(q.y - p.y) < 8 && p.mode === 'walk') { if (q.kind === 'pump' && !q.drain) continue; if (this.hands.length < this.maxHands) add(16, 'Pick up the ' + ITEMS[q.kind].name.toLowerCase(), () => { this.placed.splice(this.placed.indexOf(q), 1); if (q.f) s.fans.splice(s.fans.indexOf(q.f), 1); this.hands.push(q.kind); this.cur = this.hands.length - 1; UI.tools(this); Sound.play('click'); }); }
+    if (!list.length) { const sg = p.mode === 'walk' && this.findClimb(true); UI.prompt(sg ? (Input.touch ? 'Stick up: climb' : 'W / Up: climb') : null, null, true); return; } list.sort((a, b) => a.d - b.d); UI.prompt(list[0].label); if (go) list[0].fn();
+  }
+  setDoor(d, open) { d.open = open; for (let k = 0; k < d.h; k++) { const i = this.sim.i(d.x, d.y - k); if (this.sim.mat[i] === M.char) { this.sim.set(d.x, d.y - k, M.air); continue; } this.sim.set(d.x, d.y - k, open ? M.air : d.mat || M.door); } }
+  dropVictim() { const v = this.carry; if (!v) return; v.x = this.p.x; v.y = this.p.y; v.vx = v.vy = 0; v.held = false; this.carry = null; }
+  deliver(v) { this.carry = null; v.held = false; v.safe = true; v.x = 96 + this.vict.filter(q => q.safe).length * 11; v.y = this.site.G * 4; v.say = v.thanks || 'Thank you!'; v.sayT = 3; if (v.ko) v.hurtOut = true; Sound.play(v.ko ? 'ok' : 'coin'); if (!v.ko) this.run.cookies += v.animal ? 2 : 3; for (let i = 0; i < 12; i++) this.fx.push({ k: 'bit', c: [C.yellow, C.pink, C.lime][i % 3], x: v.x, y: v.y - 16, vx: rnd.range(-60, 60), vy: rnd.range(-90, -20), t: 1 }); }
+  /* spreader mini-game: press when the needle is in the green zone */
+  startMini(target) { this.mini = { target, n: 0, need: 3, pos: 0, dir: 1, zone: .5, w: Save.data.opt.relaxed ? .34 : .22, shake: 0 }; this.newZone(); }
+  newZone() { this.mini.zone = rnd.range(.2, .8); }
+  updateMini(dt) {
+    const m = this.mini; m.pos += m.dir * dt * (.85 + m.n * .22); if (m.pos > 1) { m.pos = 1; m.dir = -1; } if (m.pos < 0) { m.pos = 0; m.dir = 1; } UI.mini(m); if (Input.pressed('jump')) { this.mini = null; UI.mini(null); return; }
+    if (Input.pressed('use') || Input.pressed('fire')) { if (Math.abs(m.pos - m.zone) < m.w / 2) { m.n++; Sound.play('load'); Game.bump(3); for (let i = 0; i < 6; i++) this.fx.push({ k: 'ember', x: this.p.x + this.p.face * 12, y: this.p.y - 12, vx: rnd.range(-60, 60), vy: rnd.range(-60, 0), t: .6 }); this.newZone(); if (m.n >= m.need) { const t = m.target; this.mini = null; UI.mini(null); Sound.play('ok'); if (t.trapped !== undefined) { t.trapped = false; if (t.onFree) t.onFree(this); } else if (t.shutter) { t.locked = false; this.setDoor(t, true); t.broken = true; } else { t.done = true; t.run(this); } } } else { Sound.play('bad'); m.shake = .3; m.n = Math.max(0, m.n - 1); } }
+  }
+  openTruck() { this.truckOpen = true; this.p.vx = 0; Sound.play('door'); UI.openTruck(this); }
+  closeTruck() { this.truckOpen = false; UI.closeTruck(); UI.tools(this); }
+  takeItem(id) {
+    if (WORN.includes(id)) { if (this.worn[id]) { delete this.worn[id]; this.stock.push(id); } else { if (id === 'hazmat' || (id === 'scba' && this.worn.hazmat)) { /* both may be worn */ } this.worn[id] = 1; this.stock.splice(this.stock.indexOf(id), 1); } Sound.play('gear'); }
+    else if (this.hands.includes(id)) { this.removeTool(id); this.stock.push(id); if (id === 'foam' || id === 'co2') this.uses[id] = Math.max(this.uses[id], 100); Sound.play('click'); }
+    else { if (this.hands.length >= this.maxHands) { const old = this.hands[this.cur]; this.hands.splice(this.cur, 1); this.stock.push(old); if (old === 'foam' || old === 'co2') this.uses[old] = 100; } this.stock.splice(this.stock.indexOf(id), 1); this.hands.push(id); this.cur = this.hands.length - 1; Sound.play('gear'); }
+    UI.openTruck(this); UI.tools(this);
+  }
+  callBackup(id) { if (this.backup.find(b => b.id === id)) return; this.calls++; this.backup.push({ id, t: 22 }); Sound.play('msg'); UI.toast(ITEMS[id].name + ' is on its way: about 20 seconds.', 2.4); UI.openTruck(this); }
+  updateBackup(dt) { for (const b of this.backup) { b.t -= dt; if (b.t <= 0) { this.stock.push(b.id); b.gone = true; Sound.play('ok'); UI.toast(ITEMS[b.id].name + ' has arrived at the truck.', 2.6); if (this.truckOpen) UI.openTruck(this); } } this.backup = this.backup.filter(b => !b.gone); if (!this.endless && this.tank < this.tankMax && !this.sprayOn) { this.tank = Math.min(this.tankMax, this.tank + dt * .9); } }
+
+  stepPlaced(dt) {
+    const s = this.sim, S = this.site; for (const q of this.placed) {
+      if (q.kind === 'pump' && q.drain) { let left = .95; const cx = Math.floor(q.x / 4), cy = Math.floor(q.y / 4) - 1; for (let r = 0; r < 30 && left > 0; r++) for (const dx of r ? [-r, r] : [0]) for (let dy = 0; dy > -4 && left > 0; dy--) { const x = cx + dx, y = cy + dy; if (!s.ok(x, y)) continue; const k = s.i(x, y), a = Math.min(left, s.water[k]); s.water[k] -= a; left -= a; } if (Math.random() < .5) this.fx.push({ k: 'drip', x: 6 + rnd.range(0, 6), y: S.G * 4 - 12, vx: -20, vy: 10, t: .5 }); }
+      if (q.kind === 'monitor') { if (!this.endless && this.tank <= 0) continue; let best = null, bd = 260; if (s.burning) for (let k = 0; k < 40; k++) { const i = Math.random() * s.mat.length | 0; if (s.burn[i] > 0) { const x = (i % s.w) * 4, y = (i / s.w | 0) * 4, d = dist(x, y, q.x, q.y); if (d < bd) { bd = d; best = [x, y, d]; } } } if (best) { q.tx = best[0]; q.ty = best[1]; q.tt = 1.2; } q.tt = (q.tt || 0) - dt; if (q.tt > 0) { const dx = q.tx - q.x, dy = q.ty - (q.y - 10), v = 300, g = 260, tt = Math.abs(dx) / (v * .82) || .1; const want = Math.atan2(dy - .5 * g * tt * tt * .55, dx); q.a += clamp(angDiff(q.a, want), -3 * dt, 3 * dt); if (!this.endless) this.tank = Math.max(0, this.tank - dt * 1.6); for (let i = 0; i < 2; i++) { const a = q.a + rnd.range(-.05, .05); this.drops.push({ k: 'water', x: q.x, y: q.y - 11, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2, pw: .9 }); } } }
+      if (q.sq > 0) q.sq = Math.max(0, q.sq - dt * 2);
+    }
+  }
+  updateDrops(dt) {
+    const s = this.sim; if (this.drops.length > 700) this.drops.splice(0, this.drops.length - 700);
+    for (const d of this.drops) {
+      d.t -= dt; if (d.k === 'water') d.vy += 260 * dt; else { d.vx *= 1 - dt * 1.8; d.vy = d.vy * (1 - dt * 1.8) + (d.k === 'foam' ? 150 : 20) * dt; } const st = Math.max(1, Math.ceil(Math.max(Math.abs(d.vx), Math.abs(d.vy)) * dt / 3)); let ox = d.x, oy = d.y;
+      for (let k = 0; k < st; k++) { ox = d.x; oy = d.y; d.x += d.vx * dt / st; d.y += d.vy * dt / st; const x = Math.floor(d.x / 4), y = Math.floor(d.y / 4); if (y < 0) continue; if (!s.ok(x, y)) { d.t = 0; break; } const i = s.i(x, y), m = s.mat[i], hot = s.burn[i] > 0 || (FLAM[m] && s.temp[i] > 130) || m === M.chem; if (hot || BLOCK[m]) { const r = s.douse(x, y, d.k, d.pw); if (this.site.onDrop) this.site.onDrop(this, x, y, d.k); if (d.k === 'water') { const cx = Math.floor(ox / 4), cy = Math.floor(oy / 4); if (s.ok(cx, cy) && !BLOCK[s.mat[s.i(cx, cy)]] && r < 900) s.water[s.i(cx, cy)] = Math.min(1, s.water[s.i(cx, cy)] + .035); if (Math.random() < .35) this.fx.push({ k: 'drip', x: ox, y: oy, vx: rnd.range(-45, 45), vy: rnd.range(-60, 5), t: .35 }); } if (r > 180 && r < 900 && Math.random() < .3) this.fx.push({ k: 'steam', x: ox, y: oy, vx: rnd.range(-10, 10), vy: -28, t: .8 }); if (hot && !BLOCK[m] && Math.random() < .5 && d.k === 'water') continue; d.t = 0; break; } else { if (FLAM[m]) s.wet[i] = Math.min(1, s.wet[i] + .04); if (d.k !== 'co2') s.smoke[i] *= .96; s.temp[i] = Math.max(20, s.temp[i] - 8); if (this.site.onDrop) this.site.onDrop(this, x, y, d.k); } }
+    } this.drops = this.drops.filter(d => d.t > 0);
+  }
+  updateFx(dt) { if (this.fx.length > 260) this.fx.splice(0, this.fx.length - 260); for (const f of this.fx) { f.t -= dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.k === 'bit' || f.k === 'drip') f.vy += 260 * dt; if (f.k === 'ember') f.vy += 40 * dt; } this.fx = this.fx.filter(f => f.t > 0); if (this.swing > 0) this.swing -= dt; if (this.treatT > 0) this.treatT -= dt; if (this.mini && this.mini.shake > 0) this.mini.shake -= dt; }
+  updateRope(dt) {
+    const on = this.hands.includes('hose'), N = 34, p = this.p; if (!on) { this.rope = []; return; } const a = this.anchor, hx = p.x - p.face * 2, hy = p.y - (p.crouch ? 5 : 10); if (!this.rope.length) for (let i = 0; i < N; i++) { const t = i / (N - 1); this.rope.push({ x: lerp(a.x, hx, t), y: lerp(a.y, hy, t), ox: lerp(a.x, hx, t), oy: lerp(a.y, hy, t) }); }
+    const seg = dist(a.x, a.y, hx, hy) * 1.09 / (N - 1) + .5, s = this.sim; for (const q of this.rope) { const vx = (q.x - q.ox) * .92, vy = (q.y - q.oy) * .92; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + 420 * dt * dt; } for (let it = 0; it < 7; it++) { const r = this.rope; r[0].x = a.x; r[0].y = a.y; r[N - 1].x = hx; r[N - 1].y = hy; for (let i = 0; i < N - 1; i++) { const A = r[i], B = r[i + 1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || .01, f = (d - seg) / d * .5; A.x += dx * f; A.y += dy * f; B.x -= dx * f; B.y -= dy * f; } } for (const q of this.rope) { let k = 0; while (k++ < 5 && s.blockAt(Math.floor(q.x / 4), Math.floor(q.y / 4))) { q.y = Math.floor(q.y / 4) * 4 - .5; q.ox = lerp(q.ox, q.x, .6); } }
+  }
+
+  /* ---------- people and animals ---------- */
+  updateVictims(dt) {
+    const s = this.sim, p = this.p; for (const v of this.vict) {
+      v.sayT -= dt; if (v.held) { v.x = p.x + p.face * 2; v.y = p.y - 4; } if (v.safe) continue; if (v.hidden) continue; const hy = v.held ? p.y - 16 : v.y - (v.ko || v.animal ? 5 : 15), sm = s.smokeAt(v.x, hy), T = s.tempAt(v.x, hy);
+      if (!v.ko) { let d = sm * 3.4 + (T > 100 ? 7 : 0) + (v.injured ? .35 : 0) + (s.waterAt(v.x, hy) > .5 ? 5 : 0); if (Save.data.opt.relaxed) d *= .55; v.air -= d * dt; if (d < .1 && v.air < 100) v.air += dt * 2; if (v.air <= 0 && !this.done) { v.ko = true; v.air = 0; v.say = '...'; v.sayT = 2; this.everKo = true; UI.toast(v.name + ' has passed out! Get them out or give first aid.', 3); Sound.play('bad'); } }
+      if (!v.held && !v.trapped && !v.fixed) { v.vy = Math.min((v.vy || 0) + 520 * dt, 300); v.vx = v.vx || 0; const wasFall = v.falling; this.bodyMove(v, v.animal ? 8 : 18, dt, false); if (v.ground) { if (wasFall) this.landVictim(v); v.vx *= .8; } }
+      if (v.ai && !v.held && !v.ko) v.ai(this, v, dt); if (v.sayT <= -4 && v.lines && !v.ko && dist(v.x, v.y, p.x, p.y) < 260) { v.say = rnd.pick(v.lines); v.sayT = 2.2; } v.walk = (v.walk || 0) + dt * 5;
+      if (v.jumper && !v.falling && !v.held && !v.ko) { const c = this.placed.find(q => q.kind === 'cushion' && Math.abs(q.x - v.jumper * 4) < 30); if (c && (!this.jumpT || this.t - this.jumpT > 2.2)) { this.jumpT = this.t; const dr = this.site.doors.find(q => q.window && Math.abs(q.y - Math.floor(v.y / 4)) < 4 && !q.broken); if (dr) { dr.broken = true; this.setDoor(dr, true); this.glassFx(dr.x * 4, dr.y * 4); } v.falling = true; v.jx = c.x; v.say = 'Wheeeee!'; v.sayT = 1.6; v.vy = -90; v.vx = 0; v.ground = false; v.y -= 4; } }
+      if (v.falling) { const d = v.jx - v.x; if (Math.abs(d) > 2) { const nx = v.x + sign(d) * 70 * dt; v.x = nx; } }
+    }
+  }
+  landVictim(v) { v.falling = false; const c = this.placed.find(q => q.kind === 'cushion' && Math.abs(q.x - v.x) < 32); if (c) { c.sq = 1; Sound.play('jump'); v.jumper = 0; v.say = 'Again!'; v.sayT = 2; v.vy = -60; this.jumped = (this.jumped || 0) + 1; setTimeout(() => { if (!v.safe && !this.left) this.deliver(v); }, 900); } }
+
+  /* ---------- goals ---------- */
+  checkGoals(dt) {
+    const S = this.site; let all = true, ch = false; for (const o of S.objectives) { if (o.hide && o.hide(this)) { all = all && !o.must; if (!o.hidden) { o.hidden = true; ch = true; } continue; } if (o.hidden) { o.hidden = false; ch = true; } const ok = o.test(this, dt); const tx = o.prog ? o.prog(this) : ''; if (tx !== o.tx) { o.tx = tx; ch = true; } if (ok && !o.ok) { o.ok = true; ch = true; Sound.play('ok'); } else if (!ok && o.ok && !o.stick) { o.ok = false; ch = true; } if (!o.ok) all = false; } if (ch) UI.objectives(S.objectives);
+    const keep = this.keepPct(); if (S.critical && keep < S.critical) { this.lost = true; this.done = true; UI.banner('Too much is lost', 'The fire won this time. Everyone is safe – try again.', 2.4, true); Sound.play('bad'); this.t3 = this.t; }
+    if (all && !this.done) { this.done = true; this.t3 = this.t; if (this.carry) this.deliver(this.carry); Sound.music('hub'); Sound.play('win'); UI.banner('All clear!', 'Good work.', 2.4); }
+  }
+  keepPct() { return this.sim.value0 ? Math.round(this.sim.value / this.sim.value0 * 100) : 100; }
+  noFire(sec) { if (this.sim.burning > 0) this.quietT = this.t; return this.t - this.quietT > sec; }
+  tips(dt) { this.tipT -= dt; if (this.done || this.tipT > 0) return; this.tipT = 1; const T = this.site.tips || []; for (let i = 0; i < T.length; i++) if (!T[i].said && T[i].when(this)) { T[i].said = true; this.speak(T[i].who || 'theo', T[i].text, 5); this.tipT = 6; return; } }
+  finish() {
+    const r = this.run, S = this.site; r.t3 = this.t3; r.lost = this.lost; r.keep = this.keepPct(); r.faints = this.faints; r.calls = this.calls; r.saved = this.vict.filter(v => v.safe && !v.hurtOut).length; r.people = this.vict.length; r.jumped = this.jumped || 0;
+    const time = r.t1 + r.t2 <= r.par1 + r.par2, res = this.vict.every(v => v.safe && !v.hurtOut), st = S.star; r.stars = this.lost ? [] : [{ ok: res, text: S.vicText || 'Everyone safe and awake' }, { ok: time, text: 'Fast: truck on site within ' + fmtTime(r.par1 + r.par2) }, { ok: st.test(this) && !this.faints, text: st.text + (this.faints ? ' (you fainted)' : '') }];
+    UI.wipe(() => Game.setScene(new Results(r)));
+  }
+
+  /* ---------- drawing ---------- */
+  stepFlame() {
+    const s = this.sim, fw = this.fw, fh = this.fh, F = this.flame; const x0 = Math.max(1, (this.cam / 2 | 0) - 10), x1 = Math.min(fw - 2, x0 + VIEW.w / 2 + 20), w = s.w, any = s.burning > 0; if (!any && !this.flameLive) return; let live = 0;
+    for (let y = 0; y < fh - 1; y++) for (let x = x0; x <= x1; x++) { const r = Math.random(), sx = x + (r < .3 ? -1 : r > .7 ? 1 : 0); let v = F[(y + 1) * fw + sx] - (Math.random() * 5.2 | 0); const ci = (y >> 1) * w + (x >> 1); if (s.burn[ci] > 0) v = Math.max(v, 13 + s.burn[ci] * (8 + 13 * Math.random())); else if (BLOCK[s.mat[ci]] || s.water[ci] > .5) v = 0; if (v < 0) v = 0; if (v) live = 1; F[y * fw + x] = v; } this.flameLive = live;
+  }
+  overlay(c, cx) { // flames, smoke, foam and heat view at 2px resolution
+    const s = this.sim, vw = Math.ceil(VIEW.w / 2) + 1, vh = 135, w = s.w, x0 = cx >> 1; if (this.ovW !== vw) { [this.ovCv, this.ovC] = mkCanvas(vw, vh); this.ovIm = this.ovC.createImageData(vw, vh); this.ovW = vw; } const D = this.ovIm.data, F = this.flame, fw = this.fw, sm = s.smoke, tx = s.tox, th = this.worn.thermal && this.t % 1 >= 0, FP = Phase3.FIRE; D.fill(0); const drift = this.t * 6 | 0;
+    for (let y = 0; y < vh; y++) for (let x = 0; x < vw; x++) {
+      const X = x + x0; if (X >= fw) continue; const ci = (y >> 1) * w + (X >> 1), o = (y * vw + x) * 4, f = F[y * fw + X]; let r = 0, g = 0, b = 0, a = 0;
+      if (f > 3) { const q = FP[Math.min(37, f)]; r = q[0]; g = q[1]; b = q[2]; a = q[3]; }
+      if (s.foam[ci] > .12 && ((BAYER[(y & 3) * 4 + (X & 3)] + .5) < s.foam[ci] * 1.4)) { r = 240; g = 246; b = 255; a = 235; if ((X + y) % 3 === 0) { r = 200; g = 215; b = 235; } }
+      // blend neighbouring cells for soft edges, then dither
+      const xl = (X & 1) ? 1 : -1, yl = (y & 1) ? w : -w, cj = ci + xl, ck = ci + yl; let v = sm[ci] * .55 + (cj >= 0 && !BLOCK[s.mat[cj]] ? sm[cj] : sm[ci]) * .225 + (ck >= 0 && ck < sm.length && !BLOCK[s.mat[ck]] ? sm[ck] : sm[ci]) * .225; if (BLOCK[s.mat[ci]]) v = 0;
+      if (v > .03) { const n = hash2((X + drift) >> 2, (y + (drift >> 1)) >> 2) * .16 - .08, lv = Math.floor((v * .95 + n + BAYER[(y & 3) * 4 + (X & 3)] * .16) * 5) / 5; if (lv > 0) { const al = Math.min(.9, lv) * (th ? .35 : 1) * 255, t = tx[ci] > .4, cr = t ? 120 - lv * 30 : 74 - lv * 34, cg = t ? 170 - lv * 40 : 70 - lv * 34, cb = t ? 60 : 88 - lv * 36, k = al / 255; r = r * (1 - k) + cr * k * (a ? 1 : 1 / Math.max(k, .001)) * (a ? 1 : k); g = a ? g * (1 - k) + cg * k : cg; b = a ? b * (1 - k) + cb * k : cb; if (!a) r = cr; a = Math.max(a * (1 - k * .5), al); } }
+      if (th) { const T = s.temp[ci]; if (T > 60) { const k = Math.min(1, (T - 60) / 380); r = 255 * k + r * (1 - k); g = 120 * k * k + g * (1 - k); b = 160 * (1 - k); a = Math.max(a, 110 * k + 30); } }
+      D[o] = r; D[o + 1] = g; D[o + 2] = b; D[o + 3] = a;
+    } this.ovC.putImageData(this.ovIm, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(this.ovCv, x0 * 2, 0, vw * 2, vh * 2);
+  }
+  updateSoot() { const s = this.sim, d = this.sootIm.data; for (let i = 0; i < s.soot.length; i++) { const q = Math.min(1, s.soot[i]); d[i * 4] = 24; d[i * 4 + 1] = 20; d[i * 4 + 2] = 37; d[i * 4 + 3] = s.inside[i] ? Math.floor(q * 5) / 5 * 190 : 0; } this.sootC.putImageData(this.sootIm, 0, 0); for (let k = 0; k < 160; k++) { const i = Math.random() * s.burn.length | 0; if (s.burn[i] > .3) this.charDots(i, 2); } if (s.burning) for (let i = 0; i < s.burn.length; i++) if (s.burn[i] > .3 && Math.random() < .08) this.charDots(i, 1); }
+  draw(c) {
+    const S = this.site, s = this.sim, p = this.p, sh = Game.shake > 0 ? rnd.range(-1, 1) * Game.shake * .5 : 0, cx = Math.round(clamp(this.cam + sh, 0, S.w * 4 - VIEW.w)), cy = Math.round(sh * .6), day = SKIES[this.ms.sky]; this.frame = (this.frame || 0) + 1; if (this.frame % 12 === 1) this.updateSoot();
+    drawSky(c, this.ms.sky, cx, S); c.save(); c.translate(-cx, -cy); c.drawImage(this.bgCv, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(this.sootCv, 0, 0, S.w * 4, S.h * 4); if (S.drawBack) S.drawBack(c, this);
+    // truck, crew, hydrant
+    const G = S.G * 4, fl = (Game.time * 4 | 0) % 2 + 1; blit(c, truckSide(1, fl), TRUCK_X, G + 2); if (S.hydrant !== undefined) blit(c, icon('hydrant'), S.hydrant * 4, G + 1); blit(c, sideDude(CAST.theo, this.done ? 'wave' : 'idle'), 128, G + 1); if (this.mi > 1) blit(c, sideDude(CAST.hilda, 'idle'), 142, G + 1, true);
+    for (const a of S.climbs) this.drawClimb(c, a); c.drawImage(this.fgCv, 0, 0); for (const q of this.placed) this.drawPlaced(c, q); for (const f of S.sprites) f(c, this);
+    for (const v of this.vict) if (!v.held && !v.hidden) this.drawVictim(c, v);
+    this.drawWater(c, cx); this.drawRope(c); this.drawPlayer(c); for (const d of this.drops) if (d.k === 'water') { const a = Math.atan2(d.vy, d.vx); R(c, '#4cc3f5', d.x | 0, d.y | 0, 2, 2); R(c, '#dff6ff', d.x - Math.cos(a) * 3 | 0, d.y - Math.sin(a) * 3 | 0, 1, 1); } else R(c, d.k === 'foam' ? C.white : '#cfe6f5', d.x | 0, d.y | 0, 2, 2);
+    this.overlay(c, cx); for (const f of this.fx) this.drawFx(c, f); if (S.drawFront) S.drawFront(c, this); c.restore();
+    this.lights(c, cx, day); if (this.worn.thermal) { for (const v of this.vict) if (!v.safe && !v.held && !v.hidden) { c.strokeStyle = C.yellow; c.lineWidth = 1; c.strokeRect(Math.round(v.x - cx) - 9.5, Math.round(v.y) - 25.5, 19, 26); } }
+    if (this.ms.sky === 'storm') { c.globalAlpha = .4; for (let i = 0; i < 90; i++) { const x = ((hash2(i, 1) * 700 - Game.time * 160) % VIEW.w + VIEW.w) % VIEW.w, y = (hash2(i, 2) * 300 + Game.time * 420) % VIEW.h, ix = Math.floor((x + cx) / 4), iy = Math.floor(y / 4); if (s.ok(ix, iy) && !s.inside[s.i(ix, iy)] && iy < S.G) R(c, C.silver, x, y, 1, 5); } c.globalAlpha = 1; }
+    for (const v of this.vict) if (v.sayT > 0 && v.say && !v.hidden) bubble(c, v.say, v.x - cx, (v.held ? p.y - 26 : v.y - (v.animal ? 12 : 24)), 130, 0); this.guides(c, cx);
+    const dmg = clamp((45 - p.hp) / 45, 0, 1), lu = clamp((50 - p.lungs) / 50, 0, 1); if (dmg > 0 || this.heat > 120) this.vignette(c, C.hot, Math.max(dmg, this.heat > 120 ? .4 : 0)); if (lu > 0) this.vignette(c, C.black, lu); if (this.fade > 0) { c.globalAlpha = this.fade; R(c, C.black, 0, 0, VIEW.w, VIEW.h); c.globalAlpha = 1; }
+  }
+  vignette(c, col, a) { c.fillStyle = col; c.globalAlpha = a * .5; const w = VIEW.w, h = VIEW.h; for (let i = 0; i < 5; i++) { const t = 4 + i * 5; c.fillRect(0, i * 5, w, 5); c.fillRect(0, h - i * 5 - 5, w, 5); c.fillRect(i * 5, 0, 5, h); c.fillRect(w - i * 5 - 5, 0, 5, h); c.globalAlpha *= .68; } c.globalAlpha = 1; }
+  guides(c, cx) { // edge arrows to people still in danger
+    const near = this.vict.filter(v => !v.safe && !v.held && !v.hidden); for (const v of near) { const x = v.x - cx; if (x > 6 && x < VIEW.w - 6) { if (this.t % .8 < .5 && !v.falling) { const y = v.y - (v.animal ? 20 : 34); if (!(v.sayT > 0)) { R(c, C.black, x - 3, y - 1, 7, 7); R(c, v.ko ? C.hot : C.yellow, x - 2, y, 5, 3); R(c, v.ko ? C.hot : C.yellow, x - 1, y + 3, 3, 1); R(c, v.ko ? C.hot : C.yellow, x, y + 4, 1, 1); } } continue; } const ex = x < 0 ? 10 : VIEW.w - 10, ey = clamp(v.y - 14, 60, 220); R(c, C.black, ex - 7, ey - 7, 14, 14); R(c, C.yellow, ex - 6, ey - 6, 12, 12); txt(c, '!', ex, ey - 3, C.black, .5); R(c, C.yellow, ex + (x < 0 ? -9 : 7), ey - 1, 2, 3); }
+  }
+  lights(c, cx, day) {
+    const s = this.sim, L = [], p = this.p, S = this.site; let n = 0, k = 0; if (s.burning) { const want = Math.min(26, s.burning), step = Math.max(1, s.burning / want | 0); for (let i = 0; i < s.burn.length && n < 30; i++) if (s.burn[i] > 0 && k++ % step === 0) { L.push([(i % s.w) * 4 - cx, (i / s.w | 0) * 4 - 6, 52 + s.burn[i] * 26 + Math.random() * 6, 255, 128, 44]); n++; } }
+    const dark = day.dark, f = Game.time * 8; if (dark || n > 40) { L.push([TRUCK_X - 20 + Math.sin(f) * 14 - cx, S.G * 4 - 36, 78, 30, 80, 255], [120 - cx, S.G * 4 - 20, 90, 220, 210, 190]); L.push([p.x - cx + p.face * 22, p.y - 14, 62, 235, 225, 190], [p.x - cx, p.y - 12, 30, 190, 190, 170]); for (const l of S.lamps) if (!l[6] || l[6](this)) L.push([l[0] * 4 - cx, l[1] * 4, l[2], l[3], l[4], l[5]]); for (const v of this.vict) if (!v.hidden) L.push([v.x - cx, v.y - 10, 22, 150, 140, 110]); }
+    if (dark) drawLighting(c, day.amb, L); else if (n) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .07; for (const [x, y, r] of L.filter((_, i) => i % Math.ceil(L.length / 7) === 0)) c.drawImage(glow(255, 128, 44, 64), x - r, y - r, r * 2, r * 2); c.restore(); }
+  }
+  drawClimb(c, s) {
+    if (s.stairs) { const n = Math.max(2, Math.round((s.y0 - s.y1) / 4)); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = Math.round(lerp(s.x0, s.x1, t)), y = Math.round(lerp(s.y0, s.y1, (i + 1) / n)); R(c, '#8a5a3c', x - 4, y, 9, 4); R(c, '#d09a6a', x - 4, y, 9, 1); R(c, '#5c332b', x - 4, y + 4, 9, 1); } for (let i = 0; i <= n; i += 3) { const x = Math.round(lerp(s.x0, s.x1, i / n)), y = Math.round(lerp(s.y0, s.y1, i / n)); R(c, '#5c332b', x, y - 10, 1, 10); } const a = [s.x0, s.y0 - 11], b = [s.x1, s.y1 - 11]; for (let i = 0; i <= n * 2; i++) R(c, '#a86f4a', Math.round(lerp(a[0], b[0], i / n / 2)) - 1, Math.round(lerp(a[1], b[1], i / n / 2)), 3, 2); }
+    else { const x = Math.round(s.x0), l = s.col || C.amber; R(c, C.black, x - 6, s.y1 - 1, 13, s.y0 - s.y1 + 1); c.clearRect; R(c, l, x - 5, s.y1, 2, s.y0 - s.y1); R(c, l, x + 4, s.y1, 2, s.y0 - s.y1); R(c, 'rgba(24,20,37,.35)', x - 3, s.y1, 7, s.y0 - s.y1); for (let y = s.y0 - 4; y > s.y1; y -= 5) R(c, C.tan, x - 3, y, 7, 1); }
+  }
+  drawPlaced(c, q) {
+    const x = Math.round(q.x), y = Math.round(q.y); if (q.kind === 'ladder') this.drawClimb(c, q.seg); else if (q.kind === 'cushion') { const k = q.sq * 6 | 0; R(c, C.black, x - 29, y - 17 + k, 58, 18 - k); R(c, C.flame, x - 28, y - 16 + k, 56, 16 - k); R(c, C.amber, x - 28, y - 16 + k, 56, 3); R(c, C.rust, x - 28, y - 3, 56, 3); R(c, C.white, x - 8, y - 9 + k / 2, 16, 2); R(c, C.white, x - 1, y - 11 + k / 2, 2, 6); }
+    else if (q.kind === 'fan') { blit(c, icon('fan'), x, y + 1); const a = this.t * 30; R(c, C.white, x + Math.cos(a) * 3, y - 9 + Math.sin(a) * 3, 2, 2); c.globalAlpha = .4; for (let i = 0; i < 4; i++) R(c, C.white, x + q.face * (10 + (this.t * 90 + i * 17) % 60), y - 4 - i * 6, 6, 1); c.globalAlpha = 1; }
+    else if (q.kind === 'pump') { blit(c, icon('pump'), x, y + 1 + (Math.sin(this.t * 40) > 0 ? 0 : -1)); if (q.drain) { c.strokeStyle = C.sky; c.lineWidth = 2; } } else if (q.kind === 'cones') { for (const d of [-16, 0, 16]) blit(c, icon('cones'), x + d, y + 1); }
+    else if (q.kind === 'monitor') { blit(c, icon('monitor'), x, y + 1, Math.cos(q.a) < 0); }
+  }
+  drawVictim(c, v) {
+    if (v.draw) { v.draw(c, this, v); return; } if (v.trapped && v.jam) return; const flip = v.flip; if (v.kind === 'cat') blit(c, catSprite(v.safe ? 'sit' : v.scared > 0 ? 'scared' : v.moving ? 'walk' + ((this.t * 8 | 0) % 2) : 'sit'), v.x, v.y + 1, flip); else if (v.animal) blit(c, animal(v.kind, v.moving ? (this.t * 7 | 0) % 2 : 0), v.x, v.y + 1, flip); else blit(c, sideDude(CAST[v.look], v.ko ? 'ko' : v.falling ? 'jump' : v.safe && this.t % 1 < .5 ? 'wave' : v.sit ? 'sit' : (v.injured ? 'sit' : 'idle')), v.x, v.y + 1, flip);
+    if (!v.safe && v.air < 99) { R(c, C.black, v.x - 8, v.y - (v.animal ? 18 : 28), 16, 3); R(c, v.air > 40 ? C.lime : C.hot, v.x - 7, v.y - (v.animal ? 17 : 27), 14 * v.air / 100, 1); }
+  }
+  drawPlayer(c) {
+    const p = this.p, tool = this.hands[this.cur], look = heroLook({ ...OUTFITS[this.run.outfit || 'casual'], gear: this.run.gear, scba: this.worn.scba, hazmat: this.worn.hazmat }), moving = Math.abs(p.vx) > 14, f = p.walk & 3, using = this.sprayOn || this.sawOn || this.swing > 0; let pose = 'idle'; if (this.fainting > 0) pose = 'ko'; else if (p.mode === 'climb') pose = p.seg.stairs ? 'run' + f : 'climb' + (f & 1); else if (p.crouch) pose = moving ? 'crawl' + (f & 1) : 'crouch'; else if (!p.ground) pose = 'jump'; else if (this.carry) pose = 'carry' + (moving ? f : 0); else if (using) pose = moving ? 'carry' + f : 'spray'; else if (moving) pose = 'run' + f;
+    if (this.done && !this.lost && p.ground) pose = this.t % .8 < .4 ? 'wave' : 'idle'; if (p.inv > 0 && (this.t * 16 | 0) % 2) c.globalAlpha = .5; blit(c, sideDude(look, pose), p.x, p.y + 1, p.face < 0); c.globalAlpha = 1;
+    if (this.carry) { const v = this.carry; if (v.kind === 'cat') blit(c, catSprite('sit'), p.x + p.face * 8, p.y - 8, p.face < 0); else if (v.animal) blit(c, animal(v.kind), p.x + p.face * 7, p.y - 9, p.face < 0); else blit(c, sideDude(CAST[v.look], 'ko'), p.x + p.face * 3, p.y - 15, p.face < 0); }
+    else if (tool && !p.crouch && this.fainting <= 0 || (tool && this.sprayOn)) {
+      const hx = p.x + p.face * 8, hy = p.y - (p.crouch ? 6 : 11); if (['hose', 'foam', 'co2'].includes(tool)) { const a = this.sprayOn ? this.ang : p.face > 0 ? -.1 : Math.PI + .1; if (tool !== 'hose') blit(c, icon(tool), p.x - p.face * 6, p.y - 2); for (let i = 0; i < 8; i++) R(c, i > 5 ? C.silver : tool === 'hose' ? C.red : C.black, hx + Math.cos(a) * i - 1, hy + Math.sin(a) * i - 1, 2, 2); }
+      else if (tool === 'axe') { c.save(); c.translate(Math.round(hx), Math.round(hy)); c.scale(p.face, 1); c.rotate(this.swing > 0 ? 1.5 - this.swing * 6 : -.2); c.drawImage(icon('axe').cv, -7, -13); c.restore(); } else if (tool === 'saw') blit(c, icon('saw'), hx + p.face * 6 + (this.sawOn ? rnd.range(-1, 1) : 0), hy + 7, p.face < 0); else if (tool === 'ladder') { c.save(); c.translate(Math.round(p.x), Math.round(p.y - 14)); R(c, C.amber, -18, -2, 36, 2); R(c, C.amber, -18, 3, 36, 2); for (let i = -15; i < 18; i += 5) R(c, C.tan, i, -1, 1, 5); c.restore(); } else blit(c, icon(tool), hx + p.face * 2, hy + 8, p.face < 0);
+    }
+    if (this.worn.scba && this.inSmoke) { const [hx, hy] = this.head(); if (this.t % 1.2 < .1) this.fx.push({ k: 'steam', x: hx + p.face * 5, y: hy, vx: p.face * 10, vy: -10, t: .4 }); }
+  }
+  drawRope(c) { const r = this.rope; for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], n = Math.ceil(dist(a.x, a.y, b.x, b.y) / 1.5) || 1; for (let k = 0; k < n; k++) { const x = lerp(a.x, b.x, k / n) | 0, y = lerp(a.y, b.y, k / n) | 0; R(c, '#7a6a5a', x - 1, y - 1, 3, 3); } } for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], n = Math.ceil(dist(a.x, a.y, b.x, b.y) / 1.5) || 1; for (let k = 0; k < n; k++) R(c, i % 3 ? C.sand : C.white, lerp(a.x, b.x, k / n) | 0, (lerp(a.y, b.y, k / n) | 0) - 1, 2, 2); } }
+  drawWater(c, cx) { const s = this.sim, w = s.w, x0 = cx >> 2, x1 = Math.min(w - 1, x0 + (VIEW.w >> 2) + 1); for (let y = 0; y < s.h; y++) for (let x = x0; x <= x1; x++) { const a = s.water[y * w + x]; if (a < .05) continue; const up = y > 0 ? s.water[(y - 1) * w + x] : 0, h = up > .1 ? 4 : Math.max(1, Math.round(a * 4)); c.globalAlpha = .62; R(c, '#1c8fd6', x * 4, y * 4 + 4 - h, 4, h); if (up <= .1) { c.globalAlpha = .9; R(c, (x + (this.t * 6 | 0)) % 7 < 2 ? C.white : '#7fd8ff', x * 4, y * 4 + 4 - h, 4, 1); } } c.globalAlpha = 1; }
+  drawFx(c, f) { const x = f.x | 0, y = f.y | 0; if (f.k === 'steam') { c.globalAlpha = Math.min(.6, f.t); const r = 2 + (1 - f.t) * 4 | 0; R(c, C.white, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; } else if (f.k === 'ember') R(c, f.t > .5 ? C.yellow : C.flame, x, y, f.t > .3 ? 2 : 1, f.t > .3 ? 2 : 1); else if (f.k === 'bit') R(c, f.c, x, y, 2, 2); else if (f.k === 'drip') R(c, '#8fdcff', x, y, 1, 1); else if (f.k === 'txt') txt(c, f.s, x, y, C.white, .5, C.black); else if (f.k === 'cloth') { c.globalAlpha = Math.min(1, f.t * 2); R(c, C.black, x - 21, y - 9, 42, 20); R(c, C.red, x - 20, y - 8, 40, 18); R(c, C.wine, x - 20, y + 6, 40, 3); R(c, C.pink, x - 18, y - 7, 34, 1); c.globalAlpha = 1; } }
+}
+Phase3.FIRE = (() => { const st = [[4, '#3e2731', 90], [9, '#a22633', 150], [15, '#e43b44', 205], [22, '#f77622', 235], [29, '#feae34', 250], [35, '#fee761', 255], [38, '#fff8d0', 255]], out = []; for (let i = 0; i < 38; i++) { const s = st.find(q => i < q[0]) || st[6], c = hexRGB(s[1]); out.push([...c, s[2]]); } return out; })();

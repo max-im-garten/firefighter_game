@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Drop Everything!</title>
+<meta name="claude:search" content="A pixel-art game about a volunteer firefighter. When the alarm goes off you get dressed, load the truck, drive through town with lights and siren, then fight simulated fire, smoke and water at twelve different sites. Bright, cheerful retro look; keyboard, mouse or touch.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="480" height="270" aria-label="Game view"></canvas>
+  <div id="hud" hidden>
+    <div id="tl"><div id="phone" hidden></div><div id="obj" hidden></div></div>
+    <div id="tc"><div id="timer" hidden></div><div id="toast" role="status"></div><div id="radio" hidden></div></div>
+    <div id="tr"><button id="pauseBtn" aria-label="Pause">II</button><div id="gear" hidden></div><canvas id="map" width="136" height="96" hidden></canvas></div>
+    <div id="banner" hidden></div>
+    <div id="bl"><div id="bars" hidden></div><div id="tools" hidden></div></div>
+    <div id="bc"><div id="mini" hidden></div><button id="prompt" hidden></button></div>
+    <div id="br"><div id="drive" hidden></div></div>
+    <div id="touch" hidden><div id="stick"><i></i></div><div id="btns"></div></div>
+  </div>
+  <div id="panel" hidden></div>
+  <div id="dialog" hidden></div>
+  <div id="wipe"></div>
+  <div id="rotate">Turn your phone sideways for a bigger picture</div>
+</div>
+<script src="src/core.js"></script>
+<script src="src/font.js"></script>
+<script src="src/gfx.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/data.js"></script>
+<script src="src/homes.js"></script>
+<script src="src/phase1.js"></script>
+<script src="src/phase2.js"></script>
+<script src="src/sim.js"></script>
+<script src="src/sites.js"></script>
+<script src="src/phase3.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/screens.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
