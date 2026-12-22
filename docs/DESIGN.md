@@ -43,6 +43,7 @@ node tests/play.mjs full      # play all 12 missions from alarm to finish
 node tests/play.mjs site barn # play only one site
 node tests/burn.mjs           # how each fire grows if nobody helps
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
+node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/realtime.mjs       # one mission in real time, with saving
 ```
 
