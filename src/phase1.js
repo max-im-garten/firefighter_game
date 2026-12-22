@@ -192,7 +192,7 @@ class Phase1 {
     const missing = Object.keys(GEAR).filter(k => !this.p.gear[k]);
     if (missing.length && !this.warned) { this.warned = true; Sound.play('bad'); UI.toast('You are missing: ' + missing.map(k => GEAR[k].name.toLowerCase()).join(', ') + '. Press again to leave anyway.', 3.2); return; }
     this.done = true; UI.closeLoadout(); Sound.play('ok'); const skipped = this.chores.filter(c => !c.done).map(c => c.skip);
-    const run = { mi: this.mi, t1: this.t, par1: this.par, gear: { ...this.p.gear }, load: this.preload.concat(this.load), cookies: this.cookies, chores: this.chores.length, choresDone: this.chores.filter(c => c.done).length, skipped, missing };
+    const run = { mi: this.mi, t1: this.t, par1: this.par, gear: { ...this.p.gear }, load: this.preload.concat(this.load), cookies: this.cookies, chores: this.chores.length, choresDone: this.chores.filter(c => c.done).length, skipped, missing, outfit: this.map.outfit };
     UI.wipe(() => Game.setScene(new Phase2(run)));
   }
 
