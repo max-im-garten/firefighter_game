@@ -51,7 +51,7 @@ const PERKS = [
   { id: 'sprint', name: 'Sprinter', cost: 10, stars: 0, icon: 'boots', desc: 'Run 12% faster, everywhere.' },
   { id: 'sleeper', name: 'Light sleeper', cost: 8, stars: 2, icon: 'star', desc: 'No groggy start when the alarm rings.' },
   { id: 'hurdle', name: 'Hurdler', cost: 10, stars: 3, icon: 'cones', desc: 'Climb fences and windows twice as fast.' },
-  { id: 'hunch', name: 'Old hand\'s hunch', cost: 12, stars: 5, icon: 'helmet', desc: 'Gustav\'s old notes mark one more useful item when loading.' },
+  { id: 'hunch', name: 'Old hand\'s hunch', cost: 12, stars: 5, icon: 'helmet', desc: 'Gustav\'s old notes mark more useful items when loading.' },
   { id: 'whisper', name: 'Animal whisperer', cost: 12, stars: 6, icon: 'treats', desc: 'Animals trust you, even without treats.' },
   { id: 'lungs', name: 'Iron lungs', cost: 16, stars: 8, icon: 'scba', desc: 'Smoke harms you 35% slower.' },
   { id: 'strong', name: 'Strong arms', cost: 16, stars: 10, icon: 'spreader', desc: 'Carry people at nearly full speed.' },
