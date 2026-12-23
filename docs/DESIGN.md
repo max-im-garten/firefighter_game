@@ -14,6 +14,10 @@
 
 **You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
 
+**The road fights back, fairly.** Every route has obstacles you can always get through with the right signal: a traffic jam opens a lane in the middle for the siren, a worker opens the barrier at one-lane roadworks for blue lights, a parked delivery van moves for the horn, and people crossing step aside for siren or horn. They are marked on the map.
+
+**Pain always has a reason.** In smoke your character coughs, says what is wrong and what would help, and the lungs bar turns red. Fumes, heat and water have their own words.
+
 **The phases are linked.** Being late lets the fire grow before you arrive. Missing clothes means more damage. Forgotten equipment can be radioed for, but takes about 20 seconds.
 
 ## Fire, smoke and water
@@ -22,7 +26,9 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 - **Fire** uses up its fuel, heats its neighbours (more upwards) and throws sparks. Burning plastic drips. Each material has its own ignition heat and burning time.
 - **Smoke** rises, collects under ceilings and sinks lower as it gets thicker. Crouch to stay below it. Thick smoke slows the fire down.
-- **Water** falls, spreads, cools and soaks. Soaked things do not catch fire.
+- **Water** falls, spreads, cools and soaks. Soaked things do not catch fire. A burning cell shrinks first and needs a steady jet, so a short splash is not enough.
+- **The fan** pushes smoke through a room and out of the next opening. In *Smoke on the Stairs* one flat is so black that you only find the people in it after blowing it clear.
+- **The hose** lies where you walked and is reeled in when you walk back.
 - **Wrong tool, real trouble:** water on burning grease explodes, water on chemicals makes toxic fumes, and water near live power gives a shock.
 
 ## Code
@@ -49,6 +55,7 @@ node tests/play.mjs full      # play all 12 missions from alarm to finish
 node tests/play.mjs site barn # play only one site
 node tests/burn.mjs           # how each fire grows if nobody helps
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
+node tests/roads.mjs          # every obstacle: blocked without the signal, open with it
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving

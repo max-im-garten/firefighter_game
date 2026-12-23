@@ -78,13 +78,58 @@ class Phase2 {
     this.run = run; this.mi = run.mi; this.ms = MISSIONS[run.mi]; this.dest = DESTS[this.ms.dest]; this.t = 0; this.par = 0; this.done = false; this.bumps = 0; this.offRoad = 0;
     this.closed = pickClosures(77 + this.mi * 13, this.dest, this.mi === 0 ? 0 : this.mi < 4 ? 1 : this.mi < 8 ? 2 : 3);
     this.night = ['night', 'storm'].includes(this.ms.sky); this.route = cityPath(START_CELL, this.dest, this.closed); this.par = Math.round(this.route.length * CS / 128 * 1.35 + 7);
+    this.makeObstacles(); this.par += this.obst.length * 4;
     const first = this.route[1], d = [first[0] - START_CELL[0], first[1] - START_CELL[1]];
     this.tr = { x: (START_CELL[0] + .5) * CS - d[1] * 18, y: (START_CELL[1] + .5) * CS + d[0] * 18, a: Math.atan2(d[0], -d[1]), v: 0, lights: false, siren: false, horn: 0 };
     this.vmax = 138 * (1 + .1 * Save.up('engine')); this.cam = { x: this.tr.x, y: this.tr.y }; this.cars = []; this.smoke = []; this.quiet = 0; this.msgT = 2.5; this.msgN = 0; this.toastedDuck = 0;
     const r = new RNG(500 + this.mi), n = this.night ? 26 : 46; let guard = 0;
-    while (this.cars.length < n && guard++ < 900) { const x = r.int(1, 32), y = r.int(2, 21); if (!isRoad(x, y) || this.closed.has(x + ',' + y) || (Math.abs(x - 14) < 2 && Math.abs(y - 12) < 2)) continue; const ds = DIRS.map((_, i) => i).filter(i => isRoad(x + DIRS[i][0], y + DIRS[i][1])), dd = r.pick(ds); const k = { cx: x, cy: y, d: dd, nd: dd, s: r.range(-55, 55), v: 0, off: 18, col: r.pick([C.sky, C.amber, C.white, C.lime, C.mauve, C.silver, C.pink, C.teal]), kind: r.next() < .22 ? 'van' : 'car', max: r.range(44, 68), pull: 0, bump: 0 }; const p = this.carPos(k); k.x = p[0]; k.y = p[1]; k.a = this.dirAng(dd); this.cars.push(k); }
+    while (this.cars.length < n && guard++ < 900) { const x = r.int(1, 32), y = r.int(2, 21); if (!isRoad(x, y) || this.shut(x + ',' + y) || (Math.abs(x - 14) < 2 && Math.abs(y - 12) < 2)) continue; const ds = DIRS.map((_, i) => i).filter(i => isRoad(x + DIRS[i][0], y + DIRS[i][1])), dd = r.pick(ds); const k = { cx: x, cy: y, d: dd, nd: dd, s: r.range(-55, 55), v: 0, off: 18, col: r.pick([C.sky, C.amber, C.white, C.lime, C.mauve, C.silver, C.pink, C.teal]), kind: r.next() < .22 ? 'van' : 'car', max: r.range(44, 68), pull: 0, bump: 0 }; const p = this.carPos(k); k.x = p[0]; k.y = p[1]; k.a = this.dirAng(dd); this.cars.push(k); }
+    this.cars.push(...this.solids);
     // ducks cross near a park or the river on some routes
-    this.ducks = []; if (this.mi % 2 === 0 || this.mi > 6) { const opts = this.route.filter((c, i) => i > 4 && i < this.route.length - 2 && DIRS.filter(q => isRoad(c[0] + q[0], c[1] + q[1])).length === 2 && !this.closed.has(c + '')); if (opts.length) { const c = opts[Math.floor(opts.length * .55)], horiz = isRoad(c[0] + 1, c[1]); for (let i = 0; i < 5; i++) this.ducks.push({ x: (c[0] + .5) * CS + (horiz ? i * 9 - 20 : -58 - i * 12), y: (c[1] + .5) * CS + (horiz ? -58 - i * 12 : i * 9 - 20), horiz, fly: 0, base: 1 }); } }
+    this.ducks = []; if (this.mi % 2 === 0 || this.mi > 6) { const opts = this.route.filter((c, i) => i > 4 && i < this.route.length - 2 && DIRS.filter(q => isRoad(c[0] + q[0], c[1] + q[1])).length === 2 && !this.shut(c + '')); if (opts.length) { const c = opts[Math.floor(opts.length * .55)], horiz = isRoad(c[0] + 1, c[1]); for (let i = 0; i < 5; i++) this.ducks.push({ x: (c[0] + .5) * CS + (horiz ? i * 9 - 20 : -58 - i * 12), y: (c[1] + .5) * CS + (horiz ? -58 - i * 12 : i * 9 - 20), horiz, fly: 0, base: 1 }); } }
+  }
+  /* ----- things in the way that still let you through, if you use the siren, lights or horn ----- */
+  shut(k) { return this.closed.has(k) || this.busyCells.has(k); } // other cars turn round here
+  makeObstacles() {
+    const R = this.route, r = new RNG(900 + this.mi * 7), straight = i => { const [a, b, c] = [R[i - 1], R[i], R[i + 1]]; return a && c && a[0] + c[0] === b[0] * 2 && a[1] + c[1] === b[1] * 2 && cityAt(...b) === 'R' && DIRS.filter(q => isRoad(b[0] + q[0], b[1] + q[1])).length === 2; };
+    this.obst = []; this.solids = []; this.busyCells = new Set(); this.people = []; this.told = {};
+    const kinds = [['jam'], ['van', 'jam'], ['gate', 'jam'], ['jam', 'people', 'van'], ['people', 'jam', 'gate'], ['jam', 'van', 'gate'], ['gate', 'people', 'jam'], ['van', 'jam', 'people'], ['jam', 'people', 'gate', 'jam'], ['gate', 'jam', 'van', 'jam'], ['jam', 'gate', 'people', 'jam'], ['people', 'jam', 'gate', 'jam']][this.mi], used = [];
+    kinds.forEach((kind, n) => {
+      const want = 2 + (n + .6) / kinds.length * (R.length - 5), ok = []; for (let i = 3; i < R.length - 2; i++) if (straight(i) && (kind !== 'jam' || (straight(i + 1) && i < R.length - 3)) && used.every(u => Math.abs(u - i) > 2)) ok.push(i); if (!ok.length) return;
+      const i = ok.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0], [cx, cy] = R[i], d = DIRS.findIndex(q => q[0] === R[i + 1][0] - cx && q[1] === R[i + 1][1] - cy), o = { kind, cx, cy, d, x: (cx + .5) * CS, y: (cy + .5) * CS, open: 0, heard: 0, cells: [R[i] + ''] }; used.push(i); this.obst.push(o);
+      const car = (x, y, dd, s, off, q) => { const k = { cx: x, cy: y, d: dd, nd: dd, s, off, v: 0, max: 0, pull: 0, bump: 0, col: r.pick([C.sky, C.amber, C.white, C.lime, C.mauve, C.silver, C.pink, C.teal]), kind: r.next() < .25 ? 'van' : 'car', solid: kind, wait0: r.range(.15, 1), ...q }; k.wait = k.wait0; [k.x, k.y] = this.carPos(k); k.a = this.dirAng(dd); this.solids.push(k); };
+      if (kind === 'jam') { used.push(i + 1); o.cells.push(R[i + 1] + ''); o.x += DIRS[d][0] * CS / 2; o.y += DIRS[d][1] * CS / 2; for (const dd of [d, (d + 2) % 4]) for (const c of [R[i], R[i + 1]]) for (const s of [-43, -1, 41]) car(c[0], c[1], dd, s + r.range(-3, 3), 18); }
+      if (kind === 'van') car(cx, cy, d, 0, 13, { kind: 'van', col: C.white });
+      if (kind === 'people') { const night = this.night, looks = night ? ['man', 'woman', 'fritz', 'mia'] : ['kid', 'mia', 'kid', 'woman']; for (let k = 0; k < 11; k++) this.people.push({ o, n: k, side: -58 - k * 13, along: (k % 2) * 13 - 6, look: looks[k % 4], walk: k }); }
+      for (const k of o.cells) this.busyCells.add(k);
+    });
+  }
+  local(o, x, y) { const D = DIRS[o.d], dx = x - (o.cx + .5) * CS, dy = y - (o.cy + .5) * CS; return [dx * D[0] + dy * D[1], -dx * D[1] + dy * D[0]]; } // [along the road, to the right]
+  world(o, al, sd) { const D = DIRS[o.d]; return [(o.cx + .5) * CS + D[0] * al - D[1] * sd, (o.cy + .5) * CS + D[1] * al + D[0] * sd]; }
+  /* would the truck run into something that stands there? Moving away is always allowed. */
+  obstacleAt(x, y, a) {
+    const t = this.tr, s = Math.sin(a), c = -Math.cos(a), s0 = Math.sin(t.a), c0 = -Math.cos(t.a), near = (px, py, R0) => [18, 0, -18].some(f => { const e = dist(x + s * f, y + c * f, px, py); return e < R0 && e < dist(t.x + s0 * f, t.y + c0 * f, px, py) - .01; });
+    for (const k of this.solids) if (Math.abs(k.x - x) < 45 && Math.abs(k.y - y) < 45 && near(k.x, k.y, k.solid === 'jam' && k.off < 24 ? 20 : 15.5)) return true; for (const q of this.people) if (q.x && Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 40 && near(q.x, q.y, 11)) return true;
+    for (const o of this.obst) if (o.kind === 'gate' && Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 90) for (const [px, py] of this.noseTail(x, y, a)) { const [al, sd] = this.local(o, px, py); if ((Math.abs(al) < 28 && sd > -40 && sd < -3) || (o.open < .8 && Math.abs(al + 34) < 5 && sd > -4)) return true; } return false;
+  }
+  updateObstacles(dt) {
+    const t = this.tr, R0 = 160 * (1 + .3 * Save.up('siren')), fast = 1 + .5 * Save.up('siren'), tell = (o, s, key) => { if (this.told[o.kind] || this.t < 2) return; this.told[o.kind] = 1; UI.toast(s + (Input.touch ? '' : ' (' + key + ')'), 4.5); };
+    for (const o of this.obst) {
+      const d = dist(o.x, o.y, t.x, t.y); if (d > 420) continue;
+      if (d < 230) { if (o.kind === 'jam' && !t.siren) tell(o, 'Traffic jam! Turn on the siren and they open a lane in the middle.', 'K'); if (o.kind === 'van') tell(o, 'A delivery van blocks your lane. Honk, or squeeze past it.', 'H'); if (o.kind === 'gate' && !t.lights) tell(o, 'One-lane roadworks. With blue lights the worker opens the barrier.', 'L'); if (o.kind === 'people' && !t.siren) tell(o, 'People on the road! Siren or horn, and they step aside.', 'K / H'); }
+      const loud = d < R0 && (t.siren || t.horn > 0 || (o.kind === 'gate' && t.lights));
+      if (o.kind === 'gate') { o.heard = loud ? o.heard + dt : 0; const under = d < 75; if (o.heard > .5 && !o.go) { o.go = true; o.say = 1.6; o.line = 'Go, go, go!'; Sound.play('ok'); } else if (!loud && !under) o.go = false; if (!o.go && !loud && d < 120 && !(o.say > -3)) { o.say = 1.6; o.line = 'Please wait for green.'; } o.open = clamp(o.open + (o.go || under && o.open > .8 ? dt * 2.2 : -dt * 1.5), 0, 1); o.say = (o.say ?? -4) - dt; }
+      if (o.kind === 'people') { if (loud) o.hush = 1.4; o.hush = (o.hush || 0) - dt; const start = o.on || d < 250; if (start) o.on = true; let first = true;
+        for (const q of this.people) if (q.o === o) { if (start) { const onRoad = Math.abs(q.side) < 40; if (o.hush > 0) { if (onRoad) { q.side += (q.side < 0 ? -1 : 1) * 62 * fast * dt; q.walk += dt * 14; q.back = q.side < 0; } } else if (q.side < 58 + (10 - q.n) * 13) { const crowd = d < 70 && !onRoad && q.side < 0 && q.side > -52; if (!crowd) { q.side += 25 * dt; q.walk += dt * 7; } q.back = false; } } [q.x, q.y] = this.world(o, q.along, q.side); if (first && o.hush > 1 && !o.waved) { o.waved = 1; q.say = 1.8; q.line = this.night ? 'Go, heroes!' : 'Wow! A fire engine!'; } first = false; if (q.say > 0) q.say -= dt; } }
+    }
+    for (const k of this.solids) {
+      const d = dist(k.x, k.y, t.x, t.y); if (k.say > 0) k.say -= dt; if (d > 420) continue; let goal = k.goal || k.off;
+      if (k.solid === 'jam') { if (t.siren && d < R0) { k.wait -= dt * fast; if (k.wait <= 0) goal = 31; } else if (d > 90) { k.wait = k.wait0; goal = 18; } if (t.horn > 0 && !t.siren && d < 110 && !(k.say > 0) && Math.random() < dt * 3) { k.say = 1.2; k.line = rnd.pick(['Where to?', 'We are stuck too!', 'Beep yourself!']); } }
+      else { if (d < 130 && k.go === undefined) { if (!k.hi) { k.hi = 1; k.say = 1.6; k.line = 'Just two minutes!'; } k.near = (k.near || 0) + (t.siren ? dt : 0); if (t.horn > 0 || k.near > 2) { k.go = .5; k.say = 1.6; k.line = 'Sorry! Moving!'; } } if (k.go !== undefined && (k.go -= dt) <= 0) goal = 32; }
+      k.goal = goal; const off = k.off + clamp(goal - k.off, -14 * dt, 24 * fast * dt), old = k.off; k.off = off; const [x, y] = this.carPos(k); if (d < 48 && [18, 0, -18].some(f => dist(t.x + Math.sin(t.a) * f, t.y - Math.cos(t.a) * f, x, y) < 16) && off < old) k.off = old; else { k.x = x; k.y = y; }
+    }
+    // the driver brakes for people by himself
+    if (t.v > 0) for (const q of this.people) if (q.x) { const dx = q.x - t.x, dy = q.y - t.y, s = Math.sin(t.a), c = -Math.cos(t.a), f = dx * s + dy * c, w = Math.abs(dx * c - dy * s); if (f > 0 && f < 95 && w < 17) { t.v = Math.min(t.v, Math.max(0, (f - 32) * 2.4)); if (f < 40 && !this.told.wait) { this.told.wait = 1; UI.toast('Careful, people! Make some noise so they step aside.', 3); } } }
   }
   dirAng(d) { return d * Math.PI / 2; }
   carPos(k) { const D = DIRS[k.d]; return [(k.cx + .5) * CS + D[0] * k.s - D[1] * k.off, (k.cy + .5) * CS + D[1] * k.s + D[0] * k.off]; }
@@ -99,6 +144,7 @@ class Phase2 {
   }
   noseTail(x, y, a) { const s = Math.sin(a), c = -Math.cos(a), pts = []; for (const [f, w] of [[21, 7], [21, -7], [0, 9], [0, -9], [-21, 7], [-21, -7]]) pts.push([x + s * f - c * w, y + c * f + s * w]); return pts; }
   blockedAt(x, y, a) {
+    if (this.obstacleAt(x, y, a)) return true;
     for (const [px, py] of this.noseTail(x, y, a)) { const sf = this.surface(px, py); if (sf === 0 || sf === 2.5) return true; const k = Math.floor(px / CS) + ',' + Math.floor(py / CS); if (this.closed.has(k)) { const lx = px - (Math.floor(px / CS) + .5) * CS, ly = py - (Math.floor(py / CS) + .5) * CS; if (Math.abs(lx) < 30 && Math.abs(ly) < 30 || (isRoad(Math.floor(px / CS) + 1, Math.floor(py / CS)) ? Math.abs(lx) < 30 : Math.abs(ly) < 30)) return true; } } return false;
   }
   update(dt) {
@@ -115,7 +161,7 @@ class Phase2 {
     else { // slide along walls
       let moved = false; for (const k of [1, -1]) { const ox = t.x - c * k * 1.2, oy = t.y + s * k * 1.2; if (!this.blockedAt(ox + s * t.v * dt * .6, oy + c * t.v * dt * .6, t.a)) { t.x = ox + s * t.v * dt * .6; t.y = oy + c * t.v * dt * .6; moved = true; break; } } if (!moved) { if (t.v > 60) this.hit(.7); t.v *= -.25; const bx = t.x - s * 2, by = t.y - c * 2; if (!this.blockedAt(bx, by, t.a)) { t.x = bx; t.y = by; } } else t.v *= .97;
     }
-    this.updateCars(dt); this.updateDucks(dt);
+    this.updateObstacles(dt); this.updateCars(dt); this.updateDucks(dt);
     if (t.siren && this.night && cityAt(Math.floor(t.x / CS), Math.floor(t.y / CS) + 1) === 'h') { this.quiet += dt; if (this.quiet > 9 && !this.complained) { this.complained = true; UI.toast('A window opens: "It is the middle of the NIGHT!"  -2 cookies', 3); this.run.cookies -= 2; } }
     this.radio(dt); Sound.loop('siren', t.siren ? 1 : 0); Sound.loop('engine', 1, Math.abs(t.v) / this.vmax);
     // smoke column at the site
@@ -128,19 +174,20 @@ class Phase2 {
   arrive() { this.done = true; Sound.play('ok'); this.run.t2 = this.t; this.run.par2 = this.par; this.run.bumps = this.bumps; UI.wipe(() => Game.setScene(new Phase3(this.run))); }
   radio(dt) {
     this.msgT -= dt; if (this.msgT > 0) return; const t = this.tr, dx = (this.dest[0] + .5) * CS - t.x, dy = (this.dest[1] + .5) * CS - t.y, ns = Math.abs(dy) < CS * 1.2 ? '' : dy < 0 ? 'north' : 'south', ew = Math.abs(dx) < CS * 1.2 ? '' : dx < 0 ? 'west' : 'east';
-    this.msgT = 11; const near = Math.hypot(dx, dy) < CS * 5; let s = near ? 'You should see the smoke by now.' : `Keep heading ${ns}${ns && ew ? '-' : ''}${ew}.`; if (this.msgN === 1 && this.closed.size) s = 'Careful, roadworks reported on the direct route. Look for a way around.'; if (this.msgN === 0 && !Save.up('gps')) s = `Address is roughly ${ns}${ns && ew ? '-' : ''}${ew} of the station.`; this.msgN++; UI.radio('juno', s, 4.5);
+    this.msgT = 11; const near = Math.hypot(dx, dy) < CS * 5; let s = near ? 'You should see the smoke by now.' : `Keep heading ${ns}${ns && ew ? '-' : ''}${ew}.`; if (this.msgN === 1 && this.closed.size) s = 'Careful, roadworks reported on the direct route. Look for a way around.'; if (this.msgN === (this.closed.size ? 2 : 1) && this.solids.some(k => k.solid === 'jam')) s = 'Traffic jam on your route, marked red on the map. Siren on, and they open a lane.'; if (this.msgN === 0 && !Save.up('gps')) s = `Address is roughly ${ns}${ns && ew ? '-' : ''}${ew} of the station.`; this.msgN++; UI.radio('juno', s, 4.5);
   }
   updateCars(dt) {
     const t = this.tr, fs = Math.sin(t.a), fc = -Math.cos(t.a), R0 = 150 * (1 + .3 * Save.up('siren')), fast = 1 + .5 * (Save.up('siren') > 1);
     for (const k of this.cars) {
+      if (k.solid) continue;
       const dx = k.x - t.x, dy = k.y - t.y, d = Math.hypot(dx, dy), ahead = (dx * fs + dy * fc) / (d || 1); if (d > 900) { k.v = k.max; } let pull = false;
       if (t.siren && d < R0 && ahead > -.2) pull = true; else if (t.lights && !t.siren && d < 85 && ahead > .3) pull = true; if (t.horn > 0 && d < 130 && ahead > .5) k.pull = 1.6; if (pull) k.pull = Math.max(k.pull, 1.1); k.pull -= dt;
       const goal = k.pull > 0 ? 29 : 18; k.off += clamp(goal - k.off, -26 * dt * fast, 40 * dt * fast); let want = k.pull > 0 ? (k.off > 27 ? 0 : 26) : k.max;
       const D = DIRS[k.d]; for (const o of this.cars) if (o !== k && d < 700) { const ox = o.x - k.x, oy = o.y - k.y, f = ox * D[0] + oy * D[1], sd = Math.abs(-ox * D[1] + oy * D[0]); if (f > 0 && f < 40 && sd < 11 && Math.abs(angDiff(o.a, k.a)) < 2) want = Math.min(want, f < 33 ? 0 : 20); }
       const tf = -dx * D[0] - dy * D[1], ts = Math.abs(dx * D[1] - dy * D[0]); if (tf > 0 && tf < 56 && ts < 18) want = 0;
-      const nk = (k.cx + D[0]) + ',' + (k.cy + D[1]); if (this.closed.has(nk) && k.s > 20) { k.d = (k.d + 2) % 4; k.nd = k.d; k.s = -k.s; }
+      const nk = (k.cx + D[0]) + ',' + (k.cy + D[1]); if (this.shut(nk) && k.s > 20) { k.d = (k.d + 2) % 4; k.nd = k.d; k.s = -k.s; }
       k.v += clamp(want - k.v, -170 * dt, 60 * dt); if (k.bump > 0) { k.bump -= dt; k.v = 0; } const os = k.s; k.s += k.v * dt;
-      if (os < 0 && k.s >= 0) { const back = (k.d + 2) % 4, ds = [0, 1, 2, 3].filter(i => i !== back && isRoad(k.cx + DIRS[i][0], k.cy + DIRS[i][1]) && !this.closed.has((k.cx + DIRS[i][0]) + ',' + (k.cy + DIRS[i][1]))); k.d = ds.length ? (ds.includes(k.d) && Math.random() < .55 ? k.d : rnd.pick(ds)) : back; }
+      if (os < 0 && k.s >= 0) { const back = (k.d + 2) % 4, ds = [0, 1, 2, 3].filter(i => i !== back && isRoad(k.cx + DIRS[i][0], k.cy + DIRS[i][1]) && !this.shut((k.cx + DIRS[i][0]) + ',' + (k.cy + DIRS[i][1]))); k.d = ds.length ? (ds.includes(k.d) && Math.random() < .55 ? k.d : rnd.pick(ds)) : back; }
       if (k.s > CS / 2) { k.s -= CS; k.cx += DIRS[k.d][0]; k.cy += DIRS[k.d][1]; }
       const p = this.carPos(k); const pdx = p[0] - k.x, pdy = p[1] - k.y, step = Math.min(1, dt * 7); k.x += pdx * step + (k.kx || 0) * dt; k.y += pdy * step + (k.ky || 0) * dt; k.kx = (k.kx || 0) * .9; k.ky = (k.ky || 0) * .9; k.a += clamp(angDiff(k.a, this.dirAng(k.d)), -5 * dt, 5 * dt);
       // collisions with the truck
@@ -160,14 +207,19 @@ class Phase2 {
     c.save(); c.translate(-cx, -cy); for (let y = Math.floor(cy / CS); y <= (cy + VIEW.h) / CS; y++) for (let x = Math.floor(cx / CS); x <= (cx + VIEW.w) / CS; x++) if (x >= 0 && y >= 0 && x < CW && y < CH) c.drawImage(cityCell(x, y), x * CS, y * CS);
     // roadworks
     for (const k of this.closed) { const [x, y] = k.split(',').map(Number), X = x * CS + 60, Y = y * CS + 60, hz = isRoad(x + 1, y); R(c, '#6b5140', X - 26, Y - 26, 52, 52); R(c, '#4d392e', X - 18, Y - 16, 34, 30); for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) { const bx = hz ? X + s * 30 : X + i * 14, by = hz ? Y + i * 14 : Y + s * 30; if (hz) { R(c, C.black, bx - 2, by - 7, 5, 14); R(c, (i + 2) % 2 ? C.red : C.white, bx - 1, by - 6, 3, 12); } else { R(c, C.black, bx - 7, by - 5, 14, 7); R(c, (i + 2) % 2 ? C.red : C.white, bx - 6, by - 4, 12, 5); } } blit(c, icon('cones'), X - 20, Y + 32); blit(c, icon('cones'), X + 22, Y - 14); }
+    for (const o of this.obst) if (o.kind === 'gate') { // one lane dug up, a barrier across the other
+      const box = (al, sd, w, h, col) => { const [x, y] = this.world(o, al, sd), hz = o.d % 2; R(c, col, x - (hz ? w : h) / 2, y - (hz ? h : w) / 2, hz ? w : h, hz ? h : w); };
+      box(0, -20, 54, 32, '#6b5140'); box(2, -21, 38, 22, '#4d392e'); for (let i = 0; i < 6; i++) { box(-25 + i * 10, -3, 10, 5, C.black); box(-25 + i * 10, -3, 8, 3, i % 2 ? C.white : C.red); } for (const al of [-29, 29]) for (const sd of [-32, -20, -8]) { const [x, y] = this.world(o, al, sd); blit(c, icon('cones'), x, y + 6); }
+      const n = Math.round(38 * (1 - o.open)); for (let i = 0; i < n; i += 6) { box(-34, 38 - i, 6, 7, C.black); box(-34, 38 - i, 4, 6, (i / 6) % 2 ? C.white : C.red); } box(-34, 41, 9, 8, C.black); box(-34, 41, 5, 5, o.go ? C.lime : C.hot);
+    }
     // target marker
     const dx = (this.dest[0] + .5) * CS, dy = (this.dest[1] + .5) * CS, b = (Game.time * 1.4) % 1; c.globalAlpha = .85; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU + Game.time * .7; if (i % 2) R(c, C.hot, dx + Math.cos(a) * 42 - 2, dy + Math.sin(a) * 42 - 2, 4, 4); } c.globalAlpha = 1; R(c, C.hot, dx - 4, dy - 30 - Math.abs(Math.sin(b * Math.PI)) * 8, 9, 6); R(c, C.hot, dx - 2, dy - 24 - Math.abs(Math.sin(b * Math.PI)) * 8, 5, 4); R(c, C.hot, dx, dy - 20 - Math.abs(Math.sin(b * Math.PI)) * 8, 1, 3);
-    const items = this.cars.filter(k => k.x > cx - 40 && k.x < cx + VIEW.w + 40 && k.y > cy - 40 && k.y < cy + VIEW.h + 40).map(k => ({ y: k.y, k })); items.push({ y: t.y, t: 1 }); items.sort((a, b) => a.y - b.y);
+    const items = this.cars.filter(k => k.x > cx - 40 && k.x < cx + VIEW.w + 40 && k.y > cy - 40 && k.y < cy + VIEW.h + 40).map(k => ({ y: k.y, k })); for (const q of this.people) if (q.x) items.push({ y: q.y, q }); for (const o of this.obst) if (o.kind === 'gate') { const [x, y] = this.world(o, -46, 42); items.push({ y, q: { x, y, look: 'man', walk: 0, o, still: 1 } }); } items.push({ y: t.y, t: 1 }); items.sort((a, b) => a.y - b.y);
     for (const d of this.ducks) if (!(d.fly > 0)) blit(c, animal('duck', (d.walk | 0) % 2), d.x, d.y + 6);
-    for (const e of items) { if (e.t) { drawStack(c, vehicleStack('truck', ''), t.x, t.y, t.a); if (t.lights) { const f = (Game.time * 7 | 0) % 2, s = Math.sin(t.a), k = -Math.cos(t.a); for (const w of [-6, 6]) { const lx = t.x + s * 16 - k * w, ly = t.y + k * 16 + s * w - 12; R(c, (w > 0) === !!f ? C.cyan : C.blue, lx - 2, ly - 2, 4, 3); } } } else { drawStack(c, vehicleStack(e.k.kind, e.k.col), e.k.x, e.k.y, e.k.a); } }
+    for (const e of items) { if (e.t) { drawStack(c, vehicleStack('truck', ''), t.x, t.y, t.a); if (t.lights) { const f = (Game.time * 7 | 0) % 2, s = Math.sin(t.a), k = -Math.cos(t.a); for (const w of [-6, 6]) { const lx = t.x + s * 16 - k * w, ly = t.y + k * 16 + s * w - 12; R(c, (w > 0) === !!f ? C.cyan : C.blue, lx - 2, ly - 2, 4, 3); } } } else if (e.q) { const q = e.q, D = DIRS[q.o.d], dx = -D[1] * (q.back ? -1 : 1), dy = D[0] * (q.back ? -1 : 1); R(c, 'rgba(24,20,37,.3)', q.x - 5, q.y + 6, 10, 2); blit(c, topDude(CAST[q.look], q.still ? 0 : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0, q.still ? 0 : q.walk & 3), q.x, q.y + 8); if (q.still) { R(c, C.black, q.x + 5, q.y - 9, 8, 8); R(c, q.o.go ? C.lime : C.hot, q.x + 6, q.y - 8, 6, 6); } } else { drawStack(c, vehicleStack(e.k.kind, e.k.col), e.k.x, e.k.y, e.k.a); } }
     for (const d of this.ducks) if (d.fly > 0 && d.fly < 3) blit(c, animal('duck', (d.fly * 12 | 0) % 2), d.x, d.y + 6 - Math.sin(Math.min(1, d.fly) * 1.5) * 18);
     for (const q of this.smoke) { c.globalAlpha = .55 * (1 - q.t / 3); const r = q.r + q.t * 5 | 0; R(c, this.ms.site === 'lab' ? '#7fae4a' : '#4a4658', q.x - r | 0, q.y - r | 0, r * 2, r * 2); } c.globalAlpha = 1; c.restore();
-    for (const e of items) if (e.k && e.k.say > 0) bubble(c, 'Hey!', e.k.x - cx, e.k.y - cy - 14, 60, 0);
+    for (const e of items) if (e.k && e.k.say > 0) bubble(c, e.k.line || 'Hey!', e.k.x - cx, e.k.y - cy - 14, 90, 0); else if (e.q && (e.q.still ? e.q.o : e.q).say > 0) bubble(c, (e.q.still ? e.q.o : e.q).line, e.q.x - cx, e.q.y - cy - 18, 90, 0);
     if (this.night || ['dusk', 'heat'].includes(this.ms.sky)) {
       const L = [], s = Math.sin(t.a), k = -Math.cos(t.a), n = this.night; if (n) { L.push([t.x - cx + s * 62, t.y - cy + k * 62, 70, 255, 240, 200], [t.x - cx + s * 30, t.y - cy + k * 30, 40, 255, 240, 200], [t.x - cx, t.y - cy, 42, 160, 160, 190]); for (const e of items) if (e.k) { const D = [Math.sin(e.k.a), -Math.cos(e.k.a)]; L.push([e.k.x - cx + D[0] * 24, e.k.y - cy + D[1] * 24, 26, 230, 210, 150]); } for (let y = Math.floor(cy / CS); y <= (cy + VIEW.h) / CS; y++) for (let x = Math.floor(cx / CS); x <= (cx + VIEW.w) / CS; x++) if (isRoad(x, y)) L.push([x * CS + 14 - cx, y * CS + 14 - cy, 50, 220, 170, 90]); L.push([dx - cx, dy - cy - 30, 90, 255, 130, 60]); }
       if (t.lights) { const f = Game.time * 9; L.push([t.x - cx + Math.cos(f) * 34, t.y - cy + Math.sin(f) * 22, 74, 30, 90, 255]); } drawLighting(c, n ? '#525c98' : this.ms.sky === 'heat' ? '#ffd9b0' : '#d6aec0', L);

@@ -62,7 +62,7 @@ class Sim {
       const i = y * w + x, m = mat[i];
       if (burn[i] > 0) {
         const D = MATS[m]; if (!FLAM[m] || fuel[i] <= 0) { burn[i] = 0; continue; }
-        if (wet[i] > .45 || foam[i] > .4 || water[i] > .3) { burn[i] = 0; temp[i] = Math.min(temp[i], 90); this.events.push(1, x, y); continue; }
+        if (wet[i] > .45 || foam[i] > .4 || water[i] > .5) { burn[i] = 0; temp[i] = Math.min(temp[i], 90); this.events.push(1, x, y); continue; }
         count++; let sm = 0; if (y > 0) sm = smoke[i - w]; if (!BLOCK[m]) sm = Math.max(sm, smoke[i]); const o2 = 1 - .72 * Math.min(1, sm);
         burn[i] = Math.min(1, burn[i] + dt * .45 * o2 * sp); const q = burn[i] * o2; temp[i] = 420 + 200 * burn[i]; fuel[i] -= dt * (.35 + .65 * q); wet[i] = Math.max(0, wet[i] - dt * .25);
         const H = D.heat * q * dt * 1.35 * sp;
@@ -115,8 +115,8 @@ class Sim {
   }
   /* fan: push smoke sideways through a room until something blocks it */
   blow(f, dt) {
-    const { w, mat, smoke, temp } = this, d = f.dir; for (let r = 0; r < 9; r++) { const y = f.y - r; if (y < 1) break; let x = f.x; const cells = []; for (let k = 0; k < 46; k++) { x += d; if (x < 1 || x >= w - 1 || BLOCK[mat[y * w + x]]) break; cells.push(y * w + x); }
-      for (let k = cells.length - 1; k >= 0; k--) { const i = cells[k], nxt = i + d, mv = smoke[i] * .34; if (mv < .001) continue; if (k < cells.length - 1 || !BLOCK[mat[nxt]]) { if (smoke[nxt] < 1.1) { smoke[nxt] += mv; smoke[i] -= mv; } } else if (!BLOCK[mat[i - w]] && smoke[i - w] < 1.1) { smoke[i - w] += mv; smoke[i] -= mv; } temp[i] -= (temp[i] - 20) * dt * .8; } }
+    const { w, mat, smoke, temp } = this, d = f.dir; for (let r = 0; r < 11; r++) { const y = f.y - r; if (y < 1) break; let x = f.x; const cells = []; for (let k = 0; k < 46; k++) { x += d; if (x < 1 || x >= w - 1 || BLOCK[mat[y * w + x]]) break; cells.push(y * w + x); }
+      for (let k = cells.length - 1; k >= 0; k--) { const i = cells[k], nxt = i + d, mv = smoke[i] * .55; if (mv < .001) continue; if (k < cells.length - 1 || !BLOCK[mat[nxt]]) { if (smoke[nxt] < 1.1) { smoke[nxt] += mv; smoke[i] -= mv; } } else if (!BLOCK[mat[i - w]] && smoke[i - w] < 1.1) { smoke[i - w] += mv; smoke[i] -= mv; } temp[i] -= (temp[i] - 20) * dt * .8; } }
   }
   stepWater() {
     const { w, h, mat, water, wet, temp, inside, burn } = this; const dir = this.tick % 2 ? 1 : -1;
@@ -127,7 +127,7 @@ class Sim {
       else if (FLAM[mat[d]]) wet[d] = 1;
       if (a > 0) for (const dx of [dir, -dir]) { const nx = x + dx; if (nx < 0 || nx >= w) { a *= .6; continue; } const k = i + dx; if (BLOCK[mat[k]]) { if (FLAM[mat[k]]) wet[k] = Math.max(wet[k], .8); continue; } const g = a - water[k]; if (g > .001) { water[k] += g * .4; a -= g * .4; } }
       if (a < .05 || !inside[i]) a -= a < .05 ? .0012 : .0035 * this.drain * 4; if (temp[i] > 80) { temp[i] -= 60 * a; }
-      if (a > .04) { wet[i] = Math.max(wet[i], .9); if (burn[i] > 0 && a > .15) { burn[i] = 0; temp[i] = 60; this.events.push(1, x, y); } }
+      if (a > .04) { if (burn[i] > 0) wet[i] = Math.min(1, wet[i] + a * .03); else wet[i] = Math.max(wet[i], .9); if (burn[i] > 0 && a > .4) { burn[i] = 0; temp[i] = 60; this.events.push(1, x, y); } }
       water[i] = a > 0 ? a : 0;
     }
   }
@@ -135,7 +135,7 @@ class Sim {
   douse(x, y, kind, power = 1) {
     let hit = 0; const r = kind === 'co2' ? 2 : 1; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
       if (!this.ok(x + i, y + j)) continue; const k = this.i(x + i, y + j), m = this.mat[k], f = i || j ? .55 : 1; if (this.temp[k] > 150) hit = Math.max(hit, this.temp[k]);
-      if (kind === 'water') { if (m === M.grease && this.burn[k] > 0) { this.events.push(4, x, y); return 999; } if (m === M.chem) { this.events.push(5, x, y); return 998; } this.temp[k] = Math.max(20, this.temp[k] - 60 * power * f); this.wet[k] = Math.min(1, this.wet[k] + .15 * power * f); if (m === M.oil && this.burn[k] > 0) { this.wet[k] = Math.min(this.wet[k], .3); } }
+      if (kind === 'water') { if (m === M.grease && this.burn[k] > 0) { this.events.push(4, x, y); return 999; } if (m === M.chem) { this.events.push(5, x, y); return 998; } if (this.burn[k] > 0) { this.burn[k] = Math.max(.08, this.burn[k] - .035 * power * f); this.wet[k] = Math.min(1, this.wet[k] + .031 * power * f); } /* a burning cell shrinks first and needs a steady jet */ else { this.temp[k] = Math.max(20, this.temp[k] - 60 * power * f); this.wet[k] = Math.min(1, this.wet[k] + .15 * power * f); } if (m === M.oil && this.burn[k] > 0) { this.wet[k] = Math.min(this.wet[k], .3); } }
       else if (kind === 'foam') { this.temp[k] = Math.max(20, this.temp[k] - 60 * f); this.foam[k] = Math.min(1, this.foam[k] + .3 * f); }
       else if (kind === 'co2') { this.temp[k] = Math.max(20, this.temp[k] - 85 * f); if (this.burn[k] > 0) { this.burn[k] -= .2 * f; if (this.burn[k] <= 0) this.burn[k] = 0; } }
       if (kind !== 'co2' && this.smoke[k] > 0) this.smoke[k] *= .9;

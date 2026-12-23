@@ -1,0 +1,18 @@
+// Every obstacle on the road: without a signal it holds you up, with the right one you get through. SHOTS=dir saves pictures.
+import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { dirname, join } from 'node:path'; import { writeFileSync, mkdirSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright'), root = join(dirname(fileURLToPath(import.meta.url)), '..'), br = await chromium.launch(), pg = await br.newPage({ viewport: { width: 1200, height: 675 } }), shots = process.env.SHOTS; let bad = 0; if (shots) mkdirSync(shots, { recursive: true });
+pg.on('pageerror', e => { bad++; console.log('PAGE ERROR', e.stack.split('\n').slice(0, 3).join(' | ')); }); await pg.goto('file://' + join(root, 'index.html'));
+const list = await pg.evaluate(() => {
+  Game.manual = true; UI.wipe = f => f(); Save.data = Save.fresh(); Save.data.next = 12; window.make = mi => { const g = new Phase2({ mi, t1: 20, par1: 30, gear: { T: 1, J: 1, O: 1, M: 1 }, load: [], missing: [], cookies: 0, skipped: [], bumps: 0 }); Game.setScene(g); g.cars = g.cars.filter(k => k.solid); g.ducks = []; return g; };
+  window.put = (mi, n) => { const g = make(mi), o = g.obst[n], D = DIRS[o.d], w = o.kind === 'gate' || o.kind === 'van' ? 16 : 0; const [x, y] = g.world(o, -120, w); g.tr.x = x; g.tr.y = y; g.tr.a = o.d * Math.PI / 2; g.tr.v = 0; g.t = 3; g.cam.x = x; g.cam.y = y; for (let k = 0; k < 150 && o.kind === 'people'; k++) g.updateObstacles(1 / 60); return [g, o, D]; };
+  // drive straight on for some seconds; returns how far along the road we got, measured from the obstacle
+  window.go = (g, o, D, sec, sig) => { for (let i = 0; i < sec * 60; i++) { g.tr.siren = sig === 'siren'; g.tr.lights = sig === 'siren' || sig === 'lights'; if (sig === 'horn' && i % 60 === 0) Input.tap('horn'); const al = g.local(o, g.tr.x, g.tr.y), off = o.kind === 'gate' ? 18 : 0; Input.stick.x = D[0] - -D[1] * (al[1] - off) * .02; Input.stick.y = D[1] - D[0] * (al[1] - off) * .02; g.update(1 / 60); Input.hit = {}; if (g.local(o, g.tr.x, g.tr.y)[0] > (o.kind === 'jam' ? 210 : 90)) break; } Input.stick.x = Input.stick.y = 0; return g.local(o, g.tr.x, g.tr.y)[0]; };
+  return MISSIONS.flatMap((m, mi) => make(mi).obst.map((o, n) => ({ mi, n, id: m.id, kind: o.kind })));
+});
+const count = {}; for (const { mi, n, id, kind } of list) {
+  const end = kind === 'jam' ? 210 : 90, need = { jam: ['siren'], gate: ['siren', 'lights', 'horn'], van: ['siren', 'horn'], people: ['siren', 'horn'] }[kind];
+  const r = await pg.evaluate(([mi, n, need]) => { const o = {}; for (const s of ['none', ...need]) { const [g, ob, D] = put(mi, n), t0 = g.t, at = go(g, ob, D, s === 'none' ? 5 : 11, s); o[s] = [Math.round(at), +(g.t - t0).toFixed(1), g.bumps]; } return o; }, [mi, n, need]);
+  const held = kind === 'van' || r.none[0] < end || (kind === 'people' && r.none[1] > r.siren[1] + 1.5), /* people walk on by themselves after a while */ free = need.every(s => r[s][0] >= end); if (!held || !free) bad++; count[kind] = (count[kind] || 0) + 1; console.log(held && free ? 'ok  ' : 'FAIL', id.padEnd(10), kind.padEnd(7), 'without', r.none.join('/'), ...need.map(s => '| ' + s + ' ' + r[s].join('/')));
+  if (shots && count[kind] === 1) for (const s of ['none', need[0]]) { const u = await pg.evaluate(([mi, n, s]) => { const [g, o, D] = put(mi, n); go(g, o, D, s === 'none' ? 2.6 : 1.7, s); Game.render(); return Game.canvas.toDataURL(); }, [mi, n, s]); writeFileSync(join(shots, `road-${kind}-${s}.png`), Buffer.from(u.split(',')[1], 'base64')); }
+}
+console.log('obstacles:', JSON.stringify(count)); await br.close(); process.exit(bad ? 1 : 0);

@@ -48,6 +48,7 @@ const Sound = {
       case 'steam': this.noise(.15, 5200, .05, .4, 0, 'highpass'); break;
       case 'coin': this.tone(988, .07, 'square', .09); this.tone(1319, .16, 'square', .09, 0, .07); break;
       case 'jump': this.tone(260, .1, 'square', .06, 160); break;
+      case 'cough': this.noise(.09, 750, .4); this.tone(210, .09, 'sawtooth', .1, -90); this.noise(.13, 600, .45, .7, .17); this.tone(180, .12, 'sawtooth', .1, -80, .17); break;
       case 'splash': this.noise(.25, 900, .25); break;
     }
   },
