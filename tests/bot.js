@@ -40,8 +40,8 @@ const Bot = {
   /* aim the water cannon at something that burns */
   cannonAim(q) {
     const s = Game.scene.sim; let best = null, bv = 1e9; for (let k = 0; k <= 60; k++) {
-      const a = .15 - k / 60 * (Math.PI + .3), cs = Math.cos(a) * 300; let x = q.x, y = q.y - 11, vy = Math.sin(a) * 300; for (let t = 0; t < 1.9; t += .012) {
-        x += cs * .012; vy += 260 * .012; y += vy * .012; const i = Math.floor(x / 4), j = Math.floor(y / 4); if (j < 0) continue; if (!s.ok(i, j)) break; const c = s.i(i, j), wall = BLOCK[s.mat[c]]; if (s.burn[c] > 0 || s.glow[c] > 0 || (wall && [1, -1, s.w, -s.w].some(d => s.burn[c + d] > 0 || s.glow[c + d] > 0))) { const v = t * 100 + Math.abs(angDiff(q.a, a)) * 12; if (v < bv) { bv = v; best = a; } break; } if (wall) break;
+      const a = .15 - k / 60 * (Math.PI + .3), cs = Math.cos(a) * CANNON_V; let x = q.x, y = q.y - 11, vy = Math.sin(a) * CANNON_V; for (let t = 0; t < 4; t += .009) {
+        x += cs * .009; vy += 260 * .009; y += vy * .009; const i = Math.floor(x / 4), j = Math.floor(y / 4); if (j < 0) continue; if (!s.ok(i, j)) break; const c = s.i(i, j), wall = BLOCK[s.mat[c]]; if (s.burn[c] > 0 || s.glow[c] > 0 || (wall && [1, -1, s.w, -s.w].some(d => s.burn[c + d] > 0 || s.glow[c + d] > 0))) { const v = t * 100 + Math.abs(angDiff(q.a, a)) * 12; if (v < bv) { bv = v; best = a; } break; } if (wall) break;
       }
     } return best;
   },
