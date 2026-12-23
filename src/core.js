@@ -54,7 +54,7 @@ const Input = {
 };
 
 /* ---------- save data ---------- */
-const SAVE_KEY = 'drop-everything-save-v1';
+const SAVE_KEY = 'drop-everything-save-v1' + (EDITION ? '-test' : ''); // a test version keeps its own progress
 const Save = {
   data: null,
   fresh() {
@@ -69,8 +69,8 @@ const Save = {
   },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* private mode: progress lasts for this visit only */ } },
   reset() { const o = this.data.opt; this.data = this.fresh(); this.data.opt = o; this.store(); },
-  up(id) { return this.data.up[id] || 0; },
-  perk(id) { return !!this.data.perks[id]; },
+  up(id) { return EDITION && !EDITION.shop ? 0 : this.data.up[id] || 0; },
+  perk(id) { return !(EDITION && !EDITION.shop) && !!this.data.perks[id]; },
   totalStars() { return Object.values(this.data.stars).reduce((a, b) => a + b, 0); },
 };
 

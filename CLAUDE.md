@@ -13,3 +13,7 @@ Run agents at the same time when their tasks do not touch the same files. Give e
 ## Mobile version: paused
 
 Do not work on the mobile version (touch controls, phone layout) for now. It will be picked up again later. New features only need keyboard, mouse and controller. Leave the existing touch code in place.
+
+## Versions and the playtest branch
+
+The version number is in `src/edition.js`. Raise it with every update of the game page and add a line to `CHANGELOG.md`. The branch `playtest` holds the stable version for playtesters: do not change it, or its page, unless asked. See `docs/RELEASES.md`.

@@ -95,7 +95,8 @@ node tests/burn.mjs           # how each fire grows if nobody helps
 node tests/pad.mjs            # a pretend controller: menus, labels, aiming, shoulder buttons
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
 node tests/roads.mjs          # every obstacle: blocked without the signal, open with it
-node tests/train.mjs          # all 20 training levels: a bot finishes each one, and none finishes by itself
+node tests/edition.mjs        # a test version only offers what it should, version number on the title
+node tests/train.mjs          # all 21 training levels: a bot finishes each one, and none finishes by itself
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving

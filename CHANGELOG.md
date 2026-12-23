@@ -1,0 +1,12 @@
+# Changelog
+
+The version number stands in `src/edition.js` and on the title screen. How to make a new version: `docs/RELEASES.md`.
+
+## 0.1.0 – 23 December 2026
+
+The first version with a number.
+
+- 21 training levels, one for each piece of equipment, tested by hand from start to end.
+- Twelve missions. They still need a balancing pass with what we learned in the training levels.
+- Mission 1: Biscuit jumps to another branch when you come close, unless he is eating a treat. The oak has real branches.
+- The first test version for playtesters: training and mission 1, without upgrades and perks.
