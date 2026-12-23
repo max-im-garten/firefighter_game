@@ -48,6 +48,8 @@ In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Sma
 - [Story draft](docs/STORY.md)
 - [Upgrades and perks draft](docs/UPGRADES.md)
 - [How the game works, code and tests](docs/DESIGN.md)
+- [Mission remarks and balancing findings](docs/MISSION_REMARKS.md)
+- [Plan: generated missions](docs/PLAN_GENERATED_MISSIONS.md)
 - Early mockups in four art styles: [overview picture](docs/mockups/overview.png). The game uses the first one, Sunny Storybook
 
 ## Credits

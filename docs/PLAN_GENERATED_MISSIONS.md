@@ -144,6 +144,7 @@ Each step can be played and is useful by itself.
 
 ## Depends on the pass on the missions
 
+- Following people and animals on a leash: only in the training levels today, the generated calls need them as well.
 - Persistent town map: decides what the station map looks like.
 - Obstacles on the driving map: used here as well.
 - Hose keeps its state when it is put down.

@@ -102,6 +102,7 @@ node tests/edition.mjs        # a test version only offers what it should, versi
 node tests/train.mjs          # all 21 training levels: a bot finishes each one, and none finishes by itself
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/idle.mjs           # nobody helps: no fire may go out by itself early
+node tests/balance/run.mjs cat # measures one mission: time, stars, water, health (n=4 load=hose,axe up=tank:1 late=15 log=1)
 node tests/realtime.mjs       # one mission in real time, with saving
 ```
 
