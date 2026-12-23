@@ -73,6 +73,17 @@ const INTRO = [
 
 /* ---------- missions ----------
    home: phase-1 scenario; dest: city cell for phase 2; site: phase-3 builder; info: [seconds after alarm, text] */
+/* what the crew at the truck says when you spray them */
+const SOAKED = {
+  theo: { water: ['Hey! I am not on fire!', 'Very funny. The fire is over there!', 'Stop it! My sandwich is in that pocket!', 'I had a shower this morning, thanks.', 'Keep going and YOU wash the truck.', 'Now my socks are wet. Happy?'], soft: 'Aah, a little shower. Now stop it.', full: 'WHOA! Turn that thing down!', foam: ['Do I look like a cake?', 'Great. Now I am a snowman.'], co2: ['Brrr! That is freezing!', 'My moustache is ice! And I have no moustache!'], end: 'Finally. Where is my towel?' },
+  hilda: { water: ['Excuse me?!', 'I am your chief, not a campfire!', 'Thirty years on duty, and now this.', 'This goes into the report.', 'You are on toilet duty tomorrow.', 'I water my flowers more gently than that.'], soft: 'Is that all the pressure you have?', full: 'WATER OFF! That is an order!', foam: ['Very festive. Stop it.', 'I asked for coffee with foam. Not this.'], co2: ['It is not THAT hot today!', 'Cold feet are for beginners.'], end: 'We will talk about this later.' },
+};
+/* water strengths of the hose. v: speed of the jet, n: drops per tick, use: tank per second, walk: how fast you can walk while spraying, kick: push backwards. With full water you practically stand still, as in real life */
+const FLOW = [
+  { name: 'Soft', v: .66, n: 1.8, use: 1.5, walk: .9, kick: 0, spread: .1 },
+  { name: 'Normal', v: 1, n: 2.5, use: 3, walk: .65, kick: 22, spread: .05 },
+  { name: 'Full', v: 1.3, n: 5, use: 7, walk: .42, kick: 230, spread: .035 },
+];
 const MISSIONS = [
   { id: 'cat', title: 'Up a Tree', code: 'TECH 1 – Animal in distress', addr: 'Linden Park, big oak', home: 'breakfast', when: 'Saturday, 08:12', calm: 'Pancakes. A slow, perfect morning.', dest: 'park', site: 'park', sky: 'day', rec: ['ladder', 'hose'], useful: ['treats'],
     info: [[0, 'Cat stuck in the big oak in Linden Park.'], [6, 'Caller is Mia, age 7. The cat is called Biscuit and is "a bit jumpy".'], [13, 'Mia says a paper lantern in the tree is flickering. Dry leaves below it.']],

@@ -31,12 +31,12 @@ const rnd = new RNG(20240501);              // cosmetic randomness
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'fire', KeyQ: 'swap', KeyG: 'drop',
+  KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'fire', KeyQ: 'swap', KeyR: 'flow', KeyG: 'drop',
   KeyL: 'lights', KeyK: 'siren', KeyH: 'horn', KeyP: 'phone', Escape: 'pause',
 };
 const Input = {
   held: {}, hit: {}, stick: { x: 0, y: 0 }, mouse: { x: 0, y: 0, down: false, moved: false }, touch: false,
-  aimTouch: false,
+  aimTouch: false, wheel: 0,
   down(a) { return !!this.held[a]; },
   pressed(a) { return !!this.hit[a]; },
   press(a) { if (!this.held[a]) this.hit[a] = true; this.held[a] = true; },
@@ -48,7 +48,7 @@ const Input = {
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return { x, y };
   },
-  endFrame() { this.hit = {}; this.mouse.clicked = false; },
+  endFrame() { this.hit = {}; this.wheel = 0; this.mouse.clicked = false; },
   clear() { this.held = {}; this.hit = {}; this.stick.x = this.stick.y = 0; this.mouse.down = false; this.aimTouch = false; },
 };
 
