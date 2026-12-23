@@ -97,4 +97,4 @@ node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving
 ```
 
-`node tools/build.mjs` packs everything into `dist/drop-everything.html`.
+`tools/padtest.html` is a page to test a controller outside the game: it shows the raw values and writes a short report. `node tools/build.mjs` packs everything into `dist/drop-everything.html`.

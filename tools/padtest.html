@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller test</title>
+<meta name="claude:search" content="Game controller (gamepad) tester. Shows the raw axes and buttons a browser reports, live as bars and boxes, and leads through a guided test of sticks, triggers and buttons. Produces a short text report to copy.">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2; --card: #ffffff; --text: #1c1e21; --soft: #555b63; --line: #c9cdd2;
+  --track: #e4e6e9; --fill: #1b64b8; --on: #ffd666; --onText: #1c1e21; --warn: #a4260f;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+    --bg: #15171a; --card: #1e2126; --text: #eceef0; --soft: #b2b9c2; --line: #454b54;
+    --track: #33383f; --fill: #6fb1ff; --on: #ffd666; --onText: #16181b; --warn: #ff9c87;
+} }
+:root[data-theme=dark] {
+    --bg: #15171a; --card: #1e2126; --text: #eceef0; --soft: #b2b9c2; --line: #454b54;
+    --track: #33383f; --fill: #6fb1ff; --on: #ffd666; --onText: #16181b; --warn: #ff9c87;
+}
+:root[data-theme=light] { color-scheme: light; } :root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; }
+h1 { font-size: 26px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 0 0 10px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 14px; }
+#status { margin: 0; overflow-wrap: anywhere; }
+#status.bad { color: var(--warn); font-weight: 600; }
+.soft { color: var(--soft); }
+.num { font-variant-numeric: tabular-nums; }
+button, select { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--soft);
+  border-radius: 7px; padding: 7px 14px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--fill); }
+button.main { background: var(--fill); border-color: var(--fill); color: var(--card); font-weight: 600; }
+select { max-width: 100%; margin-top: 8px; }
+[hidden] { display: none !important; }
+.axis { display: grid; grid-template-columns: 70px 1fr 60px; gap: 10px; align-items: center; margin-bottom: 6px; }
+.axis .val { text-align: right; }
+.track { position: relative; height: 16px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--fill); }
+.track u { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--soft); }
+#buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 14px; }
+.btn { border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; }
+.btn.on { background: var(--on); color: var(--onText); border-color: var(--onText); box-shadow: inset 0 0 0 1px var(--onText); }
+.btn div { display: flex; justify-content: space-between; font-size: 14px; }
+.btn .track { height: 7px; margin-top: 4px; }
+.btn .track i { left: 0; }
+.btn.on .track { background: #fff; }
+.btn.on .track i { background: #1c1e21; }
+#stepText { font-size: 30px; font-weight: 650; line-height: 1.25; margin: 10px 0 4px; }
+#stepHint { margin: 0 0 12px; min-height: 1.45em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+textarea { width: 100%; height: 320px; resize: vertical; background: var(--bg); color: var(--text);
+  border: 1px solid var(--line); border-radius: 7px; padding: 10px; margin-bottom: 10px;
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Controller test</h1>
+  <p id="status" role="status">Connect the controller and press a button.</p>
+  <select id="padSelect" aria-label="Choose a controller" hidden></select>
+
+  <section>
+    <h2>Live view</h2>
+    <p id="noLive" class="soft">Nothing to show yet.</p>
+    <div id="axes" class="num"></div>
+    <div id="buttons" class="num"></div>
+  </section>
+
+  <section>
+    <h2>Guided test</h2>
+    <p class="soft" id="intro">The test asks you to move one thing at a time. Do what it says, then let go. It goes on by itself. Use the mouse for the buttons on this page.</p>
+    <div id="stepBox" hidden>
+      <div class="soft" id="stepCount"></div>
+      <div id="stepText" aria-live="polite"></div>
+      <p id="stepHint" class="soft"></p>
+    </div>
+    <div class="row">
+      <button id="start" class="main">Start test</button>
+      <button id="next" hidden>Next</button>
+      <button id="skip" hidden>Skip</button>
+      <button id="repeat" hidden>Repeat this step</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Report</h2>
+    <p class="soft">Copy this text and send it to us. It includes your browser and controller names. This page sends nothing anywhere.</p>
+    <textarea id="report" readonly aria-label="Report"></textarea>
+    <div class="row">
+      <button id="copy" class="main">Copy report</button>
+      <span id="copied" role="status"></span>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var STEPS = [
+    ['rest', 'Touch nothing for a moment'],
+    ['left stick right', 'Push the LEFT stick to the RIGHT'],
+    ['left stick down', 'Pull the LEFT stick DOWN'],
+    ['right stick right', 'Push the RIGHT stick to the RIGHT'],
+    ['right stick down', 'Pull the RIGHT stick DOWN'],
+    ['right trigger', 'Pull the RIGHT trigger all the way'],
+    ['left trigger', 'Pull the LEFT trigger all the way'],
+    ['lower face button', 'Press the LOWER face button'],
+    ['right face button', 'Press the RIGHT face button'],
+    ['left face button', 'Press the LEFT face button'],
+    ['upper face button', 'Press the UPPER face button'],
+    ['right shoulder', 'Press the RIGHT shoulder button'],
+    ['left shoulder', 'Press the LEFT shoulder button'],
+    ['D-pad up', 'Press UP on the D-pad'],
+    ['D-pad right', 'Press RIGHT on the D-pad'],
+    ['view/share', 'Press the small LEFT middle button (View or Share)'],
+    ['menu/options', 'Press the small RIGHT middle button (Menu or Options)']
+  ];
+  var MOVED = 0.4, STEADY = 0.03, STEADY_MS = 400, REST_MS = 1000, LISTED = 0.2;
+
+  function $(id) { return document.getElementById(id); }
+  function fmt(v) { var s = Number(v).toFixed(2); return s === '-0.00' ? '0.00' : s; }
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+
+  var pads = [];          // connected pads this frame
+  var seen = {};          // index -> { id, snap, changed }
+  var chosen = null;      // index picked by the player
+  var shown = null;       // pad shown now
+  var shownKey = '', listKey = '', lastInfo = null;
+  var test = null;
+
+  function read() {
+    if (typeof navigator.getGamepads !== 'function') return null;
+    try {
+      return Array.prototype.filter.call(navigator.getGamepads(), function (p) { return p && p.connected !== false; });
+    } catch (e) { return null; }
+  }
+  function snapshot(p) {
+    return {
+      a: Array.prototype.map.call(p.axes, Number),
+      b: Array.prototype.map.call(p.buttons, function (x) { return Number(x.value); }),
+      p: Array.prototype.map.call(p.buttons, function (x) { return !!x.pressed; })
+    };
+  }
+  function differs(x, y) {
+    function far(u, v) { return u.length !== v.length || u.some(function (n, i) { return Math.abs(n - v[i]) >= STEADY; }); }
+    return far(x.a, y.a) || far(x.b, y.b) || x.p.some(function (n, i) { return n !== y.p[i]; });
+  }
+  function info(p) {
+    return { index: p.index, id: p.id, mapping: p.mapping || 'none', axes: p.axes.length, buttons: p.buttons.length };
+  }
+
+  /* ---------- live view ---------- */
+  var axisEls = [], buttonEls = [];
+  function el(tag, cls, parent) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function build(p) {
+    var ax = $('axes'), bt = $('buttons');
+    ax.textContent = ''; bt.textContent = ''; axisEls = []; buttonEls = [];
+    if (!p) return;
+    for (var i = 0; i < p.axes.length; i++) {
+      var row = el('div', 'axis', ax);
+      el('span', '', row).textContent = 'Axis ' + i;
+      var track = el('div', 'track', row), fill = el('i', '', track);
+      el('u', '', track);
+      axisEls.push({ fill: fill, val: el('span', 'val', row) });
+    }
+    for (var j = 0; j < p.buttons.length; j++) {
+      var box = el('div', 'btn', bt), head = el('div', '', box);
+      el('span', '', head).textContent = 'Button ' + j;
+      var val = el('span', '', head);
+      buttonEls.push({ box: box, val: val, fill: el('i', '', el('div', 'track', box)) });
+    }
+  }
+  function draw(s) {
+    axisEls.forEach(function (e, i) {
+      var v = s.a[i], w = Math.min(Math.abs(v) || 0, 1) * 50;
+      e.fill.style.width = w + '%';
+      e.fill.style.left = (v < 0 ? 50 - w : 50) + '%';
+      setText(e.val, fmt(v));
+    });
+    buttonEls.forEach(function (e, i) {
+      e.fill.style.width = Math.max(0, Math.min(s.b[i] || 0, 1)) * 100 + '%';
+      e.box.classList.toggle('on', s.p[i]);
+      setText(e.val, fmt(s.b[i]));
+    });
+  }
+
+  function setStatus(text, bad) {
+    setText($('status'), text);
+    $('status').classList.toggle('bad', !!bad);
+  }
+
+  function updateSelect() {
+    var sel = $('padSelect');
+    var key = pads.map(function (p) { return p.index + ':' + p.id; }).join('|');
+    if (key !== listKey) {
+      listKey = key;
+      sel.textContent = '';
+      pads.forEach(function (p) {
+        var o = el('option', '', sel);
+        o.value = p.index;
+        o.textContent = 'Controller ' + p.index + ': ' + p.id;
+      });
+    }
+    sel.hidden = pads.length < 2;
+    sel.disabled = !!(test && !test.done);
+    if (shown && sel.value !== String(shown.index)) sel.value = String(shown.index);
+  }
+
+  /* ---------- guided test ---------- */
+  function newStep(s) {
+    return {
+      start: s, end: s, anchor: s, steadySince: performance.now(),
+      a: { min: s.a.slice(), max: s.a.slice() },
+      b: { min: s.b.slice(), max: s.b.slice() },
+      pressed: s.p.slice()
+    };
+  }
+  function startTest() {
+    if (!shown) { showStep('No controller yet. Press a button on it, then click Start test again.'); return; }
+    var s = snapshot(shown);
+    test = { info: info(shown), i: 0, results: [], rest: null, step: newStep(s), lost: false, done: false };
+    showStep('');
+    writeReport();
+  }
+  function showStep(message) {
+    var running = !!(test && !test.done);
+    $('stepBox').hidden = !(test || message);
+    $('intro').hidden = !!test;
+    $('start').textContent = test ? 'Start over' : 'Start test';
+    $('start').className = running ? '' : 'main';
+    ['next', 'skip', 'repeat'].forEach(function (id) { $(id).hidden = !running; });
+    $('next').disabled = $('repeat').disabled = !!(test && test.lost);
+    if (!test) {
+      setText($('stepCount'), '');
+      setText($('stepText'), '');
+      setText($('stepHint'), message);
+    } else if (test.done) {
+      setText($('stepCount'), '');
+      setText($('stepText'), 'Done. Thank you.');
+      setText($('stepHint'), 'Now copy the report below and send it to us.');
+    } else {
+      setText($('stepCount'), 'Step ' + (test.i + 1) + ' of ' + STEPS.length);
+      setText($('stepText'), test.lost ? 'Controller disconnected' : STEPS[test.i][1]);
+      setText($('stepHint'), test.lost ? 'Connect it again and press a button. The test goes on from this step.' :
+        test.i === 0 ? 'This records where everything rests.' :
+        'Then let go. If nothing happens, click Next. If it is not on your controller, click Skip.');
+    }
+  }
+  function advance(skipped) {
+    var st = test.step;
+    test.results[test.i] = skipped ? { skipped: true } : st;
+    if (test.i === 0) test.rest = skipped ? null : st.end;
+    test.i++;
+    if (test.i >= STEPS.length) test.done = true;
+    else test.step = newStep(shown ? snapshot(shown) : st.end);
+    showStep('');
+    writeReport();
+  }
+  // Came back at least halfway from the far end. An upward move is judged first, so that a
+  // trigger axis which first jumps from 0 to -1 does not count as "back" while still held.
+  function cameBack(start, min, max, now) {
+    if (max - start > MOVED) return max - now >= (max - start) / 2;
+    if (start - min > MOVED) return now - min >= (start - min) / 2;
+    return false;
+  }
+  function track(s) {
+    var st = test.step, t = performance.now();
+    if (s.a.length !== st.start.a.length || s.b.length !== st.start.b.length) {
+      test.step = newStep(s);
+      return;
+    }
+    st.end = s;
+    ['a', 'b'].forEach(function (k) {
+      s[k].forEach(function (v, i) {
+        st[k].min[i] = Math.min(st[k].min[i], v);
+        st[k].max[i] = Math.max(st[k].max[i], v);
+      });
+    });
+    s.p.forEach(function (v, i) { if (v) st.pressed[i] = true; });
+    if (differs(s, st.anchor)) { st.anchor = s; st.steadySince = t; return; }
+    if (test.i === 0) {
+      if (t - st.steadySince >= REST_MS) advance(false);
+      return;
+    }
+    if (t - st.steadySince < STEADY_MS) return;
+    if (s.p.some(function (v, i) { return v && !st.start.p[i]; })) return;
+    var back = ['a', 'b'].some(function (k) {
+      return s[k].some(function (v, i) { return cameBack(st.start[k][i], st[k].min[i], st[k].max[i], v); });
+    });
+    if (back) advance(false);
+  }
+
+  /* ---------- report ---------- */
+  function stepLine(n) {
+    var name = STEPS[n][0], r = test.results[n];
+    if (!r) return name + ': not done';
+    if (r.skipped) return name + ': skipped';
+    var parts = [];
+    [['a', 'axis'], ['b', 'button']].forEach(function (kind) {
+      var k = kind[0];
+      r.start[k].forEach(function (first, i) {
+        var min = r[k].min[i], max = r[k].max[i];
+        var newPress = k === 'b' && r.pressed[i] && !r.start.p[i];
+        if (!(max - min > LISTED) && !newPress) return;
+        parts.push(kind[1] + i + ' ' + fmt(min) + '..' + fmt(max) + ' end ' + fmt(r.end[k][i]) +
+          (k === 'b' && r.pressed[i] ? ' pressed' : ''));
+      });
+    });
+    return name + ': ' + (parts.length ? parts.join('; ') : 'no changes');
+  }
+  function writeReport() {
+    var i = test ? test.info : lastInfo;
+    var lines = ['Controller test report', 'browser: ' + navigator.userAgent];
+    if (!i) lines.push('controller: none found');
+    else lines.push('controller: ' + i.id, 'mapping: ' + i.mapping, 'axes: ' + i.axes + ', buttons: ' + i.buttons);
+    if (!test) lines.push('', 'Test not run yet.');
+    else {
+      if (test.rest) {
+        var held = [];
+        test.rest.b.forEach(function (v, n) {
+          if (fmt(v) !== '0.00' || test.rest.p[n]) held.push('button' + n + ' ' + fmt(v) + (test.rest.p[n] ? ' pressed' : ''));
+        });
+        lines.push('rest axes: ' + test.rest.a.map(function (v, n) { return 'axis' + n + ' ' + fmt(v); }).join('; '),
+          'rest buttons: ' + (held.length ? held.join('; ') : 'all 0.00'));
+      } else lines.push('rest values: not recorded');
+      lines.push('');
+      for (var n = 1; n < STEPS.length; n++) lines.push(stepLine(n));
+      if (test.results[0] && !test.results[0].skipped) {
+        var noise = stepLine(0);
+        if (!/: no changes$/.test(noise)) lines.push('while untouched: ' + noise.slice(noise.indexOf(': ') + 2));
+      }
+    }
+    $('report').value = lines.join('\n');
+    $('copied').textContent = '';
+  }
+
+  function copy() {
+    var box = $('report');
+    function done(ok) { $('copied').textContent = ok ? 'Copied' : 'Could not copy. The text is selected: press Ctrl+C (or Cmd+C).'; }
+    function fallback() {
+      box.focus(); box.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(function () { done(true); }, fallback);
+    } else fallback();
+  }
+
+  /* ---------- every frame ---------- */
+  function frame() {
+    requestAnimationFrame(frame);
+    var list = read();
+    var blocked = list === null;
+    pads = list || [];
+    var now = performance.now(), present = {};
+    pads.forEach(function (p) {
+      var s = snapshot(p), old = seen[p.index];
+      present[p.index] = true;
+      if (!old || old.id !== p.id) seen[p.index] = { id: p.id, snap: s, changed: now };
+      else if (differs(s, old.snap)) { old.snap = s; old.changed = now; }
+    });
+    Object.keys(seen).forEach(function (k) { if (!present[k]) delete seen[k]; });
+    if (chosen !== null && !present[chosen]) chosen = null;
+
+    var running = test && !test.done;
+    if (running) {
+      var mine = pads.filter(function (p) { return p.id === test.info.id; });
+      shown = mine.filter(function (p) { return p.index === test.info.index; })[0] || mine[0] || null;
+    } else if (chosen !== null) {
+      shown = pads.filter(function (p) { return p.index === chosen; })[0];
+    } else {
+      shown = pads.slice().sort(function (x, y) { return seen[y.index].changed - seen[x.index].changed; })[0] || null;
+    }
+
+    var key = shown ? shown.index + '|' + shown.id + '|' + shown.mapping + '|' + shown.axes.length + '|' + shown.buttons.length : '';
+    if (key !== shownKey) {
+      shownKey = key;
+      build(shown);
+      if (shown) lastInfo = info(shown);
+      if (!test) { writeReport(); showStep(''); }
+    }
+    $('noLive').hidden = !!shown;
+    updateSelect();
+
+    if (blocked) setStatus('This page or browser does not allow controllers.', true);
+    else if (shown) setStatus('Controller: ' + shown.id + '. Mapping: ' + (shown.mapping || 'none') + '. ' +
+      shown.axes.length + ' axes, ' + shown.buttons.length + ' buttons.');
+    else setStatus('Connect the controller and press a button.');
+
+    var s = shown ? snapshot(shown) : null;
+    if (s) draw(s);
+
+    if (running) {
+      if (!shown) {
+        if (!test.lost) { test.lost = true; showStep(''); writeReport(); }
+      } else if (test.lost) {
+        test.lost = false;
+        test.info.index = shown.index;
+        test.step = newStep(s);
+        showStep('');
+      } else track(s);
+    }
+  }
+
+  $('start').addEventListener('click', startTest);
+  $('next').addEventListener('click', function () { if (test && !test.done && !test.lost) advance(false); });
+  $('skip').addEventListener('click', function () { if (test && !test.done) advance(true); });
+  $('repeat').addEventListener('click', function () { if (shown && test && !test.done) { test.step = newStep(snapshot(shown)); showStep(''); } });
+  $('padSelect').addEventListener('change', function () { chosen = Number(this.value); });
+  $('copy').addEventListener('click', copy);
+  writeReport();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
