@@ -28,16 +28,19 @@ const Pad = {
   sony: id => /(^|[^0-9a-f])0?54c([^0-9a-f]|$)|playstation|dualsense|dualshock|^wireless controller/i.test(id),
   read(g, st) {
     const out = this.auto(g, st), c = Save.data && (Save.data.opt.pads || {})[g.id]; if (!c) return out;
-    const ax = q => clamp(((g.axes[q.a] || 0) - q.rest) / (q.peak - q.rest), -1, 1); for (let i = 0; i < 10; i++) { const q = c[i]; out.b[i] = !q ? 0 : 'a' in q ? Math.max(0, ax(q)) : this.press(g, q.b); } // the order you showed the game yourself
+    const V = this.axes(g), ax = q => clamp(((V[q.a] || 0) - q.rest) / (q.peak - q.rest), -1, 1); for (let i = 0; i < 10; i++) { const q = c[i]; if (q) out.b[i] = 'a' in q ? Math.max(0, ax(q)) : this.press(g, q.b); } // the order you showed the game yourself
     if (c.x) out.a[2] = ax(c.x); if (c.y) out.a[3] = ax(c.y); return out;
   },
+  /* all moving parts: the axes, and from 100 on the buttons with their value from -1 to 1. A stick can hide in the values of the trigger buttons */
+  axes(g) { const a = [...g.axes]; g.buttons.forEach((q, i) => { a[100 + i] = this.press(g, i) * 2 - 1; }); return a; },
   press(g, i) { const q = g.buttons[i]; return q ? Math.max(q.value || 0, q.pressed && !(q.value > 0) ? 1 : 0) : 0; },
   auto(g, st) {
-    const v = i => g.axes[i] || 0, b = i => this.press(g, i), sony = this.sony(g.id), out = { b: [], a: [v(0), v(1), v(2), v(3)] };
-    if (g.mapping === 'standard' || g.mapping === undefined || g.axes.length < 6) { for (let i = 0; i < 17; i++) out.b[i] = b(i); return out; }
+    const b = i => this.press(g, i), std = g.mapping === 'standard' || g.mapping === undefined || g.axes.length < 6, sony = !std && this.sony(g.id), out = { b: [], a: [] };
+    const v = !std ? i => g.axes[i] || 0 : i => i < 2 ? g.axes[i] || 0 : i === 2 || i === 5 ? b(i === 2 ? 6 : 7) * 2 - 1 : g.axes[i - 1] || 0; // a wrong "standard" list swaps the right stick and the triggers: watch them in the same way
     const E = st.rest = st.rest || {}; for (let i = 2; i < 6; i++) { const e = E[i] = E[i] || { mid: 0, low: 0, neg: false, moved: false }, x = v(i); if (x < -.5) e.neg = true; if (Math.abs(x) > .3) e.moved = true; if (x < -.95) e.low++; else if (Math.abs(x) < .2 ? x !== 0 || e.moved : x > .3 && !e.neg) e.mid++; }
-    const raw = sony && !/linux/i.test(navigator.userAgent), score = o => o[0].concat(o[1]).reduce((n, i, k) => n + (E[i].mid - E[i].low) * (k < 2 ? 1 : -1), 0), all = [[[3, 4], [2, 5]], [[2, 5], [3, 4]], [[2, 3], [4, 5]]]; if (raw) all.reverse().push(all.shift()); /* sticks, triggers; the likely order first */
+    const raw = sony && !/linux/i.test(navigator.userAgent), score = o => o[0].concat(o[1]).reduce((n, i, k) => n + (E[i].mid - E[i].low) * (k < 2 ? 1 : -1), 0), all = [[[3, 4], [2, 5]], [[2, 5], [3, 4]], [[2, 3], [4, 5]], [[4, 5], [2, 3]]]; if (raw) all.unshift(all.splice(1, 1)[0]); /* sticks, triggers; the likely order first */
     let lay = all[0], top = score(lay) + 8; for (const o of all) if (score(o) > top) { top = score(o); lay = o; } const pull = i => E[i].low > 3 && E[i].low > E[i].mid ? (v(i) + 1) / 2 : 0;
+    if (std) { for (let i = 0; i < 17; i++) out.b[i] = b(i); if (lay !== all[0]) { out.b[6] = pull(lay[1][0]); out.b[7] = pull(lay[1][1]); } out.a = [v(0), v(1), v(lay[0][0]), v(lay[0][1])]; return out; }
     if (b(2) > .5 || b(5) > .5) st.gaps = false; const gaps = st.gaps !== false && !sony && lay !== all[0] && g.buttons.length >= 15 && /45e|xbox/i.test(g.id); // Xbox over Bluetooth leaves out some numbers
     const map = raw ? [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11] : sony ? [0, 1, 3, 2, 4, 5, 6, 7, 8, 9, 11, 12] : gaps ? [0, 1, 3, 4, 6, 7, -1, -1, 10, 11, 13, 14] : [0, 1, 2, 3, 4, 5, -1, -1, 6, 7, 9, 10];
     for (let i = 0; i < 17; i++) out.b[i] = map[i] >= 0 ? b(map[i]) : 0; out.b[6] = Math.max(out.b[6], pull(lay[1][0])); out.b[7] = Math.max(out.b[7], pull(lay[1][1])); out.a = [v(0), v(1), v(lay[0][0]), v(lay[0][1])];
@@ -48,7 +51,7 @@ const Pad = {
   setup() {
     if (!this.gp) return; const n = BTN[this.kind], B = i => ({ button: n[i] });
     this.learn = { index: this.gp.index, id: this.gp.id, n: 0, cfg: {}, base: null, list: [['x', $t('Push the right stick to the right and let go')], ['y', $t('Push the right stick down and let go')], [7, $t('Pull the right trigger ({button}) all the way and let go', B(7))], [0, $t('Press the lower button ({button})', B(0))], [1, $t('Press the right button ({button})', B(1))], [2, $t('Press the left button ({button})', B(2))], [3, $t('Press the upper button ({button})', B(3))], [4, $t('Press the left shoulder button ({button})', B(4))], [5, $t('Press the right shoulder button ({button})', B(5))], [8, $t('Press the small button on the left')], [9, $t('Press the small button on the right')]] };
-    this.release(); const e = document.createElement('div'); e.id = 'learn'; e.innerHTML = `<div class="card px"><h2>${$t('Set up the controller')}</h2><p id="lt"></p><p class="note" id="ln"></p><div class="row end"><button class="btn plain" id="lskip">${$t('Skip')}</button><button class="btn plain" id="lstd">${$t('Automatic setup')}</button><button class="btn red" id="lno">${$t('Cancel')}</button></div></div>`; $('app').append(e);
+    this.release(); const e = document.createElement('div'); e.id = 'learn'; e.innerHTML = `<div class="card px"><h2>${$t('Set up the controller')}</h2><p id="lt"></p><p class="note" id="ln"></p><p class="note" id="lraw"></p><div class="row end"><button class="btn plain" id="lskip">${$t('Skip')}</button><button class="btn plain" id="lstd">${$t('Automatic setup')}</button><button class="btn red" id="lno">${$t('Cancel')}</button></div></div>`; $('app').append(e);
     $('lskip').onclick = () => this.learnt(null); $('lno').onclick = () => this.setupEnd(); $('lstd').onclick = () => { if (Save.data.opt.pads) delete Save.data.opt.pads[this.learn.id]; Save.store(); this.setupEnd(); }; this.learnText();
   },
   learnText(s = '') { const L = this.learn; $('lt').textContent = L.list[L.n][1]; $('ln').textContent = s || $t('Step {n} of {all}', { n: L.n + 1, all: L.list.length }); },
@@ -56,11 +59,13 @@ const Pad = {
   learnt(q) { const L = this.learn; if (q) { L.cfg[L.list[L.n][0]] = q; Sound.play('ok'); } L.base = null; if (++L.n < L.list.length) { this.learnText(); return; } const o = Save.data.opt; o.pads = { ...o.pads, [L.id]: L.cfg }; Save.store(); this.setupEnd(); },
   learnStep() {
     const L = this.learn; let g; try { g = navigator.getGamepads()[L.index] || [...navigator.getGamepads()].find(q => q && q.index === L.index); } catch (e) { /* gone */ } if (!g || !g.connected) { this.setupEnd(); return; }
-    const A = [...g.axes], dn = i => this.press(g, i) > .5, what = L.list[L.n][0], stick = what === 'x' || what === 'y', taken = (k, i) => Object.values(L.cfg).some(q => q[k] === i); L.still = L.old && A.every((x, i) => Math.abs(x - L.old[i]) < .03) ? L.still + 1 : 0; L.old = A;
-    if (!L.base) { if (L.still > 8 && !g.buttons.some((q, i) => dn(i) && !L.stuck)) { L.base = A; L.lo = [...A]; L.hi = [...A]; L.pick = -1; } return; } // begin when everything is let go
+    const A = this.axes(g), what = L.list[L.n][0], stick = what === 'x' || what === 'y', taken = (k, i) => Object.values(L.cfg).some(q => q[k] === i); L.still = L.old && A.every((x, i) => Math.abs(x - L.old[i]) < .03) ? L.still + 1 : 0; L.old = A;
+    $('lraw').textContent = [g.id, g.mapping || 'raw', g.axes.map(x => x.toFixed(2)).join(' '), g.buttons.map((q, i) => this.press(g, i) > .02 ? i + ': ' + this.press(g, i).toFixed(2) : '').filter(x => x).join(', ')].join(' | '); // what really arrives
+    if (!L.base) { if (L.still > 8) { L.base = A; L.lo = A.slice(); L.hi = A.slice(); L.pick = -1; } return; } // begin when nothing moves any more
+    const dn = i => A[100 + i] > .5 && L.base[100 + i] < -.6; // a button that was up
     if (!stick) { if (L.pick < 0) L.pick = g.buttons.findIndex((q, i) => dn(i)); else if (!dn(L.pick)) { const i = L.pick; if (taken('b', i)) { L.base = null; this.learnText($t('You have used that button already.')); } else this.learnt({ b: i }); return; } if (L.pick >= 0) return; }
-    if (!stick && what !== 7) return; let best = -1, span = 0; A.forEach((x, i) => { L.lo[i] = Math.min(L.lo[i], x); L.hi[i] = Math.max(L.hi[i], x); if (i > 1 && L.hi[i] <= 1.01 && !taken('a', i) && L.hi[i] - L.lo[i] > span) { span = L.hi[i] - L.lo[i]; best = i; } }); if (best < 0 || L.still < 8) return;
-    const r = A[best], peak = r - L.lo[best] > L.hi[best] - r ? L.lo[best] : L.hi[best]; if (Math.abs(r) < .25 ? Math.abs(peak - r) > .6 : !stick && r < -.9 && peak - r > 1.4) this.learnt({ a: best, rest: r, peak });
+    if (!stick && what !== 7) return; let best = -1, span = 0; A.forEach((x, i) => { L.lo[i] = Math.min(L.lo[i], x); L.hi[i] = Math.max(L.hi[i], x); if (i > 1 && L.hi[i] <= 1.01 && !taken('a', i) && !(stick && i > 99 && Math.abs(x) > .3) && L.hi[i] - L.lo[i] > span) { span = L.hi[i] - L.lo[i]; best = i; } }); if (best < 0 || L.still < 8) return;
+    const r = A[best], peak = r - L.lo[best] > L.hi[best] - r ? L.lo[best] : L.hi[best]; if (Math.abs(r) < .3 ? Math.abs(peak - r) > .6 : !stick && r < -.9 && peak - r > 1.4) this.learnt({ a: best, rest: r, peak });
   },
   /* The device you used last. A button counts only after it was seen up, a stick only after it was seen in the middle: a worn or strange device cannot spray all the time */
   get() {

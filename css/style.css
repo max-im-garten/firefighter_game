@@ -89,3 +89,4 @@ label.opt { display: grid; grid-template-columns: 11em 1fr; gap: 10px; align-ite
 .pad #panel .title { padding-bottom: 44px; } #panel .card > .row.end:last-child { position: sticky; bottom: -14px; z-index: 2; background: var(--paper); padding: 8px 0; margin-bottom: -8px; } /* the buttons stay in view when a page is long */
 #tools em { position: absolute; left: 3px; top: 0; font: 700 15px/1.1 'Jersey 15', sans-serif; color: var(--ink); } #tools .wet { background: #8fd8ff; } /* water is running */
 #learn { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: #0009; } #learn #lt { font-size: 1.3em; min-height: 2.6em; } #oPad[hidden] { display: none; } #padT { flex: 1; }
+#lraw { font: 13px/1.35 monospace; overflow-wrap: anywhere; min-height: 3.2em; }
