@@ -8,6 +8,7 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 
 - Driving: show all obstacles on the map. Orange for the ones you can pass, red for the ones you cannot pass, like the construction site that blocks the whole road. Reveal them when the truck gets close. (23 December 2026)
 - Hose: when you put it down, it keeps the state it had in your hands. Water on stays on, water off stays off. (23 December 2026)
+- Getting to the truck: the map should persist. If you are not at home, you have to run to the fire station where it really is. The bike makes it faster. (23 December 2026)
 
 *What the code does today (nothing changed):*
 
@@ -15,6 +16,9 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 - Full road blocks are only on the map with the Navigation upgrade, and there they are orange. Without it you see them only on the road.
 - To adapt with it: the radio message "Traffic jam on your route, marked red on the map", and what the Navigation upgrade is still good for (its best route already avoids road blocks that you have not seen yet).
 - Hose: a hose end on the floor always runs as long as its other end has water (`stepEnds`). You can only lay it down while the water is off (`hoseActs`), and picking it up always starts with the water off.
+- Getting to the truck: every mission has its own small map (`homes.js`). In eight missions you are at home, always in the same house with the station across the street. In the other four (restaurant, cinema, market, festival) `addStation` puts the same station right next to that place, so it is never far away.
+- The driving phase has a separate town map (`CITY`), where the station has a fixed place and every truck starts. The restaurant, cinema and market have no place on it yet; the festival square has one.
+- The bike already exists in exactly those four missions and is 1.75 times as fast as walking, but only outdoors. The goal time is worked out from the way (`parTime`).
 
 *To decide in the plan:*
 
@@ -22,6 +26,8 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 - How close is close, and does an obstacle stay on the map once you have seen it?
 - Hose: does the same go for picking it up, so a running hose keeps running in your hands? And does a hose on the floor keep its strength (soft, normal, full)?
 - Hose at a pump: laid down with the water off, the pump waits and does not empty the cellar. Is there a way to turn on a hose that lies on the floor, or do you pick it up for that? The training level for the pump and its hints need a check.
+- Persistent map: one connected town that you run through, or the same streets shown closer up? Where are the home, restaurant, cinema, market and festival in it, and how long may the longest run take?
+- Persistent map: your gear lies around where you are when the alarm comes. Does it stay like that away from home, or do you put it on at the station?
 
 *Open points from development:*
 
