@@ -28,6 +28,7 @@ const Sound = {
       case 'click': this.tone(660, .06, 'square', .07); break;
       case 'step': this.noise(.04, 500, .05); break;
       case 'pager': for (let i = 0; i < 3; i++) { this.tone(1320, .09, 'square', .16, 0, i * .22); this.tone(990, .09, 'square', .16, 0, i * .22 + .1); } break;
+      case 'alarm': for (let i = 0; i < 4; i++) this.tone(i % 2 ? 660 : 880, .15, 'square', .12, 0, i * .17); break;
       case 'msg': this.tone(880, .07, 'triangle', .16); this.tone(1175, .1, 'triangle', .16, 0, .08); break;
       case 'gear': this.noise(.12, 900, .2); this.tone(520, .08, 'square', .09, 160, .05); this.tone(780, .1, 'square', .09, 0, .12); break;
       case 'load': this.tone(140, .1, 'triangle', .3, -40); this.noise(.07, 700, .2); break;

@@ -83,6 +83,9 @@ Plain JavaScript without any library. Files are loaded in order by `index.html`.
 | `src/gfx.js`, `font.js`, `audio.js` | All pictures and sounds, made in code |
 | `src/ui.js`, `screens.js`, `main.js` | Menus, station, results, input, start |
 
+
+**Event window:** when something important happens that you might not see, call `g.event({ x, y, text, on })` from the site script (example: the lantern in `park`). A window shows the place live, and a flame marker leads there as long as `on()` is true. Open it about a second before the event, so that you see it happen.
+
 ## Tests
 
 Test bots play the game through keys, pointer and menus. They need Node and Playwright.
