@@ -91,7 +91,7 @@ class Phase1 {
   }
 
   startAlarm() {
-    this.alarm = true; this.t = 0; Sound.play('pager'); Sound.music('rush'); Game.bump(6); UI.banner('ALARM!', this.ms.code, 1.8, true); this.sayNow(this.map.quip, 2.4); UI.phoneShow(this.ms, 0, true); setTimeout(() => Sound.play('pager'), 900);
+    this.alarm = true; this.t = 0; Sound.play('pager'); Sound.music('rush'); Game.bump(6); UI.banner($t('ALARM!'), this.ms.code, 1.8, true); this.sayNow(this.map.quip, 2.4); UI.phoneShow(this.ms, 0, true); setTimeout(() => Sound.play('pager'), 900);
     if (this.mi < 3) UI.toast(this.map.tip, 6);
   }
   sayNow(s, t = 1.6) { this.say = { s, t }; }
@@ -123,10 +123,10 @@ class Phase1 {
     }
     if (mag > .2) { p.dir = Math.abs(ax.x) > Math.abs(ax.y) ? (ax.x < 0 ? 1 : 2) : (ax.y < 0 ? 3 : 0); const o = p.walk | 0; p.walk += dt * v / 9; if ((p.walk | 0) !== o && (p.walk | 0) % 2 === 0) { Sound.play('step'); if (ch === '~' || this.wet > 0) { this.wet = ch === '~' ? 14 : this.wet - 1; this.prints.push([p.x | 0, p.y | 0]); if (this.prints.length > 80) this.prints.shift(); } } }
     if (p.bike && !OUTDOOR.has(ch)) { p.bike = false; this.bikeAt = [p.x, p.y + 6]; }
-    if (ch === 's' && mag > .2 && !this.say) this.sayNow(rnd.pick(['Sorry!', 'Excuse me!', 'Emergency!', 'Pardon!']), .8);
+    if (ch === 's' && mag > .2 && !this.say) this.sayNow(rnd.pick([$t('Sorry!'), $t('Excuse me!'), $t('Emergency!'), $t('Pardon!')]), .8);
     this.interact(dt); this.camera(dt * 7);
   }
-  tumble() { this.p.stun = .8; Sound.play('crash'); Game.bump(4); this.sayNow(rnd.pick(['Whoops!', 'Ow!', 'I meant to do that.']), 1); }
+  tumble() { this.p.stun = .8; Sound.play('crash'); Game.bump(4); this.sayNow(rnd.pick([$t('Whoops!'), $t('Ow!'), $t('I meant to do that.')]), 1); }
   camera(k) {
     const p = this.p, m = this.map, tx = clamp(p.x + p.vx * .3 - VIEW.w / 2, this.alarm && !UI.phoneSmall() ? -VIEW.w * .27 : 0, Math.max(0, m.w * 16 - VIEW.w)), ty = clamp(p.y - VIEW.h / 2 - 6, p.x > m.lotX * 16 ? -46 : -10, Math.max(0, m.h * 16 - VIEW.h));
     this.cam.x = lerp(this.cam.x, tx, Math.min(1, k)); this.cam.y = lerp(this.cam.y, ty, Math.min(1, k));
@@ -148,7 +148,7 @@ class Phase1 {
   }
   interact(dt) {
     const p = this.p, m = this.map; if (!this.alarm) { UI.prompt(null); return; }
-    if (this.stuck > 0) { UI.prompt(m.stuck + (Input.touch ? '' : ' (tap repeatedly)'), 1 - this.stuck); if (Input.pressed('use') || Input.pressed('jump')) { this.stuck -= .26; Sound.play('step'); Game.bump(1); } this.stuck -= dt * .12; if (this.stuck <= 0) { Sound.play('ok'); } return; }
+    if (this.stuck > 0) { UI.prompt(Input.touch ? m.stuck : $t('{what} (tap repeatedly)', { what: m.stuck }), 1 - this.stuck); if (Input.pressed('use') || Input.pressed('jump')) { this.stuck -= .26; Sound.play('step'); Game.bump(1); } this.stuck -= dt * .12; if (this.stuck <= 0) { Sound.play('ok'); } return; }
     if (this.busy) {
       const b = this.busy; b.t += dt; UI.prompt(b.label, b.t / b.time);
       if (b.climb) { const k = clamp(b.t / b.time, 0, 1); p.x = lerp(b.fx, b.ex, k); p.y = lerp(b.fy, b.ey, k) - Math.sin(k * Math.PI) * 9; p.vx = p.vy = 0; }
@@ -159,29 +159,29 @@ class Phase1 {
     const go = Input.pressed('use') || Input.pressed('jump'); let label = '', act = null, info = false;
     const start = (time, fn, l) => { this.busy = { t: 0, time, fn, label: l || label }; Sound.play('click'); };
     if (a.type === 'gear') {
-      const g = GEAR[a.k], late = a.k === 'T' && p.gear.O; label = 'Put on ' + g.name.toLowerCase() + (late ? ' (boots off first!)' : '');
+      const g = GEAR[a.k], late = a.k === 'T' && p.gear.O; label = $t(late ? 'Put on {gear:low} (boots off first!)' : 'Put on {gear:low}', { gear: g.name });
       act = () => start((g.time + (late ? 1.4 : 0)) * (Save.perk('quick') ? .65 : 1), () => this.wear(a.k));
     } else if (a.type === 'locker') {
-      const k = ['T', 'O', 'J', 'M'].find(k => !p.gear[k]); label = 'Spare ' + GEAR[k].name.toLowerCase() + (Save.up('spare') ? '' : ' (slow, wrong size)'); act = () => start(GEAR[k].time * (Save.up('spare') ? 1 : 2.3) * (Save.perk('quick') ? .65 : 1), () => this.wear(k));
-    } else if (a.type === 'chore') { label = a.label; act = () => start(a.time, () => { a.done = true; this.cookies += a.cookies; Sound.play('coin'); UI.toast(a.doneText + '  +' + a.cookies + ' cookies', 2.6); }); }
+      const k = ['T', 'O', 'J', 'M'].find(k => !p.gear[k]); label = $t(Save.up('spare') ? 'Spare {gear:low}' : 'Spare {gear:low} (slow, wrong size)', { gear: GEAR[k].name }); act = () => start(GEAR[k].time * (Save.up('spare') ? 1 : 2.3) * (Save.perk('quick') ? .65 : 1), () => this.wear(k));
+    } else if (a.type === 'chore') { label = a.label; act = () => start(a.time, () => { a.done = true; this.cookies += a.cookies; Sound.play('coin'); UI.toast(a.doneText + '  ' + $t('+{n} cookie|+{n} cookies', { n: a.cookies }), 2.6); }); }
     else if (a.type === 'light') { label = a.label; act = () => start(a.time, () => { a.done = true; if (a.torch) this.torch = true; else this.lit = true; Sound.play('ok'); }); }
-    else if (a.type === 'bike') { label = 'Hop on the bike'; act = () => start(.45, () => { p.bike = true; a.done = false; a.px = -999; a.py = -999; Sound.play('ok'); this.sayNow('Ding ding!', 1); }); }
+    else if (a.type === 'bike') { label = $t('Hop on the bike'); act = () => start(.45, () => { p.bike = true; a.done = false; a.px = -999; a.py = -999; Sound.play('ok'); this.sayNow($t('Ding ding!'), 1); }); }
     else if (a.type === 'climb') {
-      const big = { F: ['Climb over the fence', .75], W: ['Climb through the window', 1.1], J: ['Force the door', 1.8] }[a.ch]; label = big[0];
+      const big = { F: [$t('Climb over the fence'), .75], W: [$t('Climb through the window'), 1.1], J: [$t('Force the door'), 1.8] }[a.ch]; label = big[0];
       act = () => { start(big[1] * (Save.perk('hurdle') ? .5 : 1), () => { if (a.ch === 'J') { Sound.play('chop'); } }); Object.assign(this.busy, { climb: 1, fx: p.x, fy: p.y, ex: a.ox * 16 + 8, ey: a.oy * 16 + 11 }); };
     } else if (a.type === 'rack') {
-      const it = ITEMS[a.id], n = it.name.toLowerCase(); if (this.held.includes(a.id)) { label = 'Put the ' + n + ' back'; act = () => { this.held.splice(this.held.indexOf(a.id), 1); Sound.play('click'); }; }
-      else if (this.load.includes(a.id) || this.preload.includes(a.id)) { label = 'The ' + n + ' is on the truck'; info = true; }
-      else if (this.used() + it.size > this.capacity) { label = 'No room left on the truck for the ' + n; act = () => Sound.play('bad'); info = true; }
-      else if (this.heldSize() + it.size > this.arms) { label = it.size > 1 && this.held.length ? 'You need both arms for the ' + n : 'Your arms are full. Bring that to the truck first'; act = () => Sound.play('bad'); info = true; }
-      else { label = 'Take the ' + n + (it.size > 1 ? ' (2 slots)' : ''); act = () => { this.held.push(a.id); Sound.play('gear'); }; }
+      const it = ITEMS[a.id], v = { item: it.name }; if (this.held.includes(a.id)) { label = $t('Put the {item:low} back', v); act = () => { this.held.splice(this.held.indexOf(a.id), 1); Sound.play('click'); }; }
+      else if (this.load.includes(a.id) || this.preload.includes(a.id)) { label = $t('The {item:low} is on the truck', v); info = true; }
+      else if (this.used() + it.size > this.capacity) { label = $t('No room left on the truck for the {item:low}', v); act = () => Sound.play('bad'); info = true; }
+      else if (this.heldSize() + it.size > this.arms) { label = it.size > 1 && this.held.length ? $t('You need both arms for the {item:low}', v) : $t('Your arms are full. Bring that to the truck first'); act = () => Sound.play('bad'); info = true; }
+      else { label = $t(it.size > 1 ? 'Take the {item:low} (2 slots)' : 'Take the {item:low}', v); act = () => { this.held.push(a.id); Sound.play('gear'); }; }
     } else if (a.type === 'truck') {
-      if (this.held.length) { label = 'Put the ' + this.held.map(i => ITEMS[i].name.toLowerCase()).join(' and the ') + ' on the truck'; act = () => start(.4, () => { this.load.push(...this.held); this.held = []; Sound.play('load'); Game.bump(1); }); }
-      else { label = this.load.length + this.preload.length ? 'Check the load and drive off' : 'The truck is empty. Drive off?'; act = () => this.openLoad(); }
+      if (this.held.length) { const [a, b] = this.held.map(i => ITEMS[i].name); label = $t(this.held.length > 2 ? 'Put everything on the truck' : b ? 'Put the {a:low} and the {b:low} on the truck' : 'Put the {a:low} on the truck', { a, b }); act = () => start(.4, () => { this.load.push(...this.held); this.held = []; Sound.play('load'); Game.bump(1); }); }
+      else { label = this.load.length + this.preload.length ? $t('Check the load and drive off') : $t('The truck is empty. Drive off?'); act = () => this.openLoad(); }
     }
     UI.prompt(label, null, info); if (go && act) act();
   }
-  wear(k) { this.p.gear[k] = 1; Sound.play('gear'); UI.gear(this.p.gear); for (let i = 0; i < 8; i++) this.parts.push({ x: this.p.x, y: this.p.y - 10, vx: rnd.range(-40, 40), vy: rnd.range(-50, 10), t: .4, c: C.yellow }); const left = Object.keys(GEAR).filter(g => !this.p.gear[g]); if (!left.length) { this.sayNow('Fully dressed. Go!', 1.4); if (this.mi < 3) UI.toast('Now the equipment: red arrows in the station mark what the chief would take. You can carry ' + this.arms + ' slots at once.', 6); } }
+  wear(k) { this.p.gear[k] = 1; Sound.play('gear'); UI.gear(this.p.gear); for (let i = 0; i < 8; i++) this.parts.push({ x: this.p.x, y: this.p.y - 10, vx: rnd.range(-40, 40), vy: rnd.range(-50, 10), t: .4, c: C.yellow }); const left = Object.keys(GEAR).filter(g => !this.p.gear[g]); if (!left.length) { this.sayNow($t('Fully dressed. Go!'), 1.4); if (this.mi < 3) UI.toast($t('Now the equipment: red arrows in the station mark what the chief would take. You can carry {n} slot at once.|Now the equipment: red arrows in the station mark what the chief would take. You can carry {n} slots at once.', { n: this.arms }), 6); } }
 
   /* ----- loading the truck: carry things from the station rack ----- */
   openLoad() { this.loadOpen = true; Sound.play('door'); this.p.vx = this.p.vy = 0; UI.openLoadout(this); }
@@ -196,9 +196,9 @@ class Phase1 {
     for (const id of this.load.concat(this.held)) { const s = ITEMS[id].size, on = this.load.includes(id), q = X + 2 + k * 17; R(c, on ? C.green : '#8a6a2a', q, y + 2, s * 17 - 1, 16); blit(c, icon(id), q + (s * 17 - 1) / 2, y + 18, false, on ? 1 : .6); k += s; }
   }
   depart() {
-    if (this.done) return; if (!this.load.length && !this.preload.length && !this.warnedEmpty) { this.warnedEmpty = true; Sound.play('bad'); UI.toast('There is nothing on the truck! Press again to leave anyway.', 3.2); return; }
+    if (this.done) return; if (!this.load.length && !this.preload.length && !this.warnedEmpty) { this.warnedEmpty = true; Sound.play('bad'); UI.toast($t('There is nothing on the truck! Press again to leave anyway.'), 3.2); return; }
     const missing = Object.keys(GEAR).filter(k => !this.p.gear[k]);
-    if (missing.length && !this.warned) { this.warned = true; Sound.play('bad'); UI.toast('You are missing: ' + missing.map(k => GEAR[k].name.toLowerCase()).join(', ') + '. Press again to leave anyway.', 3.2); return; }
+    if (missing.length && !this.warned) { this.warned = true; Sound.play('bad'); UI.toast($t('You are missing: {list}. Press again to leave anyway.', { list: missing.map(k => Lang.form(GEAR[k].name, 'low')).join(', ') }), 3.2); return; }
     this.done = true; UI.closeLoadout(); Sound.play('ok'); const skipped = this.chores.filter(c => !c.done).map(c => c.skip);
     const run = { mi: this.mi, t1: this.t, par1: this.par, gear: { ...this.p.gear }, load: this.preload.concat(this.load), cookies: this.cookies, chores: this.chores.length, choresDone: this.chores.filter(c => c.done).length, skipped, missing, outfit: this.map.outfit };
     UI.wipe(() => Game.setScene(new Phase2(run)));
@@ -245,7 +245,7 @@ class Phase1 {
         else { if (p.bike) this.drawBike(c, p.x, p.y + 4); const moving = Math.hypot(p.vx, p.vy) > 12 && !p.bike; blit(c, topDude(look, p.dir, moving ? p.walk & 3 : 0), p.x, p.y + (p.bike ? -4 : 1)); this.held.forEach((id, i) => blit(c, icon(id), p.x + (i - (this.held.length - 1) / 2) * 13, p.y - 21 - (moving ? p.walk & 1 : 0))); }
       }
     }
-    for (const q of this.traffic) { const x = (m.street + (q.lane ? 3 : 1)) * 16; drawStack(c, vehicleStack('car', q.col), x, q.y, q.v > 0 ? Math.PI : 0); if (q.stop) txt(c, 'honk!', x, q.y - 28, C.white, .5, C.black); }
+    for (const q of this.traffic) { const x = (m.street + (q.lane ? 3 : 1)) * 16; drawStack(c, vehicleStack('car', q.col), x, q.y, q.v > 0 ? Math.PI : 0); if (q.stop) txt(c, $t('honk!'), x, q.y - 28, C.white, .5, C.black); }
     c.drawImage(this.over, 0, 0);
     for (const q of this.parts) R(c, q.c, q.x, q.y, 2, 2);
     c.restore();

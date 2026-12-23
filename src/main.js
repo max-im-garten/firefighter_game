@@ -17,7 +17,7 @@ function setupInput() {
   $('prompt').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Input.tap('use'); }); $('pauseBtn').onclick = () => UI.pause(); $('phone').addEventListener('pointerdown', () => UI.togglePhone());
 }
 function boot() {
-  Game.canvas = $('game'); Game.ctx = Game.canvas.getContext('2d', { willReadFrequently: true }); Save.load(); if (matchMedia('(pointer: coarse)').matches) Input.touch = true; fit(); addEventListener('resize', fit); setupInput(); Game.setScene(new Title());
+  Game.canvas = $('game'); Game.ctx = Game.canvas.getContext('2d', { willReadFrequently: true }); Save.load(); Lang.set(Lang.pick()); if (matchMedia('(pointer: coarse)').matches) Input.touch = true; fit(); addEventListener('resize', fit); setupInput(); Game.setScene(new Title());
   let last = performance.now(), acc = 0; const step = 1 / 60; const loop = now => { requestAnimationFrame(loop); if (Game.manual) return; const dt = Math.min(.1, (now - last) / 1000); last = now; UI.frame(dt); if (Game.paused) return; acc += dt; let n = 0; while (acc >= step && n++ < 6) { acc -= step; Game.tick(step); } if (n >= 6) acc = 0; if (n) Game.render(); }; requestAnimationFrame(loop);
 }
 boot();

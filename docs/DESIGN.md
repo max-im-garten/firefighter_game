@@ -14,9 +14,13 @@
 
 **Fires come back.** Stop spraying too early and the fire flares up again from what still burns. Only a fire that is completely out stays out. 
 
-**Embers.** Where water puts out a flame, wood and hay often keep glowing. Embers dry the wood and light it again after a few seconds. More water cools them until they are dark, and only then does a fire count as out. Foam and the blanket smother them completely.
+**Embers.** Where water puts out a flame, wood and hay often keep glowing. Embers dry the wood and light it again after a few seconds. More water cools them until they are dark, and only then does a fire count as out. Foam and the blanket smother them completely. About one ember in twelve is a deep one: it glows brighter and needs 5 more seconds of water, whatever the strength.
 
 Keep both when tuning `WATER` and `EMBER` (`src/sim.js`).
+
+**The ladder has four parts.** Each length (`LADDER` in `src/data.js`) is fixed: too short does not reach, too long hits what is above. Mouse wheel, R or "Length" change it, like the strength of the jet.
+
+**The right tool is worth the walk.** A locked door takes five swings with the axe (F, not E) or 30 seconds by hand (`DOOR_HITS`, `DOOR_FORCE` in `src/phase3.js`).
 
 **You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
 
@@ -47,6 +51,7 @@ Plain JavaScript without any library. Files are loaded in order by `index.html`.
 | `src/homes.js` | The twelve places where the alarm catches you |
 | `src/sites.js` | The twelve sites: building, people, goals, tips |
 | `src/phase1.js`, `phase2.js`, `phase3.js` | Rules and drawing of each phase |
+| `src/lang.js` | Languages: `$t('text')`, tables that get translated, see [LANGUAGES.md](LANGUAGES.md) |
 | `src/training.js` | The training yard: one small level per item, with instructions and steps. Theo at the truck tells a tip for each step when asked ("!" = new tip) |
 | `src/sim.js` | Fire, smoke and water |
 | `src/gfx.js`, `font.js`, `audio.js` | All pictures and sounds, made in code |

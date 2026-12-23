@@ -8,7 +8,22 @@ const GLYPHS = FONT_HEX.map((h, i) => {
   while (cols.length > 1 && cols[cols.length - 1] === 0) cols.pop();
   return cols;
 });
-const glyph = ch => GLYPHS[ch.charCodeAt(0) - 32] || GLYPHS[31];
+/* Other languages: letters with accents are put together from the letter and a mark (2 rows of 5 pixels), anything else unknown is
+   taken from the browser font. Marks sit above capitals (rows -2, -1) and in the free rows 0, 1 of small letters. */
+const MARKS = { '\u0300': [2, 4], '\u0301': [8, 4], '\u0302': [4, 10], '\u0303': [20, 10], '\u0304': [0, 14], '\u0306': [10, 4], '\u0307': [4, 0], '\u0308': [10, 0], '\u030a': [4, 4], '\u030b': [20, 10], '\u030c': [10, 4] }, BELOW = ['\u0327', '\u0328', '\u0326', '\u0323'];
+const EXTRA = { 'ß': [126, 1, 73, 54], 'ø': [88, 36, 84, 72, 52], '¡': [125], '¿': [48, 72, 69, 64, 32], '…': [64, 0, 64, 0, 64], '·': [8], '°': [2, 5, 2], '×': [20, 8, 20], '€': [20, 62, 85, 65, 34] }, LIKE = { '–': '-', '—': '-', '‘': "'", '’': "'", '‚': ',', '“': '"', '”': '"', '„': '"', '«': '"', '»': '"', '\u00a0': ' ' }, MADE = {};
+function makeGlyph(ch) {
+  if (LIKE[ch]) return glyph(LIKE[ch]); if (EXTRA[ch]) return EXTRA[ch];
+  const [base, ...marks] = ch.normalize('NFD'), b = GLYPHS[base.charCodeAt(0) - 32];
+  if (b && marks.length && marks.every(m => MARKS[m] || BELOW.includes(m))) {
+    const up = base !== base.toLowerCase() || 'bdfhklt'.includes(base); let g = b.slice(); if (base === 'i' || base === 'j') g = g.map(v => v & ~1); while (g.length < 3) g = [0, ...g, 0]; g = g.slice(); g.top = g.map(() => 0);
+    for (const m of marks) { const o = Math.floor((g.length - 5) / 2), M = MARKS[m]; if (!M) { g[g.length >> 1] |= 128; continue; } for (let x = 0; x < 5; x++) for (let r = 0; r < 2; r++) if (M[r] >> x & 1 && g[x + o] !== undefined) { if (up) g.top[x + o] |= 1 << r; else g[x + o] |= 1 << r; } }
+    return g;
+  }
+  const [, c] = mkCanvas(12, 12); c.font = '8px monospace'; c.textBaseline = 'alphabetic'; c.fillStyle = '#000'; c.fillText(ch, 1, 8); const d = c.getImageData(0, 0, 12, 12).data, g = []; for (let x = 0; x < 12; x++) { let v = 0; for (let y = 0; y < 8; y++) if (d[((y + 1) * 12 + x) * 4 + 3] > 110) v |= 1 << y; g.push(v); }
+  while (g.length && !g[0]) g.shift(); while (g.length && !g[g.length - 1]) g.pop(); return g.length ? g : GLYPHS[31];
+}
+const glyph = ch => GLYPHS[ch.charCodeAt(0) - 32] || MADE[ch] || (MADE[ch] = makeGlyph(ch));
 const textW = s => { let w = 0; for (const ch of s) w += glyph(ch).length + 1; return w - 1; };
 /* draw text; align 0 = left, .5 = centre, 1 = right */
 function txt(c, s, x, y, color, align = 0, shadow = null) {
@@ -17,7 +32,7 @@ function txt(c, s, x, y, color, align = 0, shadow = null) {
     c.fillStyle = col; let cx = x + ox;
     for (const ch of s) {
       const g = glyph(ch);
-      for (let i = 0; i < g.length; i++) { let b = g[i]; for (let j = 0; b; j++, b >>= 1) if (b & 1) c.fillRect(cx + i, y + oy + j, 1, 1); }
+      for (let i = 0; i < g.length; i++) { let b = g[i]; for (let j = 0; b; j++, b >>= 1) if (b & 1) c.fillRect(cx + i, y + oy + j, 1, 1); if (g.top) for (let j = 0; j < 2; j++) if (g.top[i] >> j & 1) c.fillRect(cx + i, y + oy + j - 2, 1, 1); }
       cx += g.length + 1;
     }
   };

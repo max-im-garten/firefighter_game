@@ -4,7 +4,7 @@
 
 /* size = slots on the truck. from = first mission (1-based) where the item is in the depot */
 const ITEMS = {
-  ladder:   { name: 'Ladder', size: 2, from: 1, desc: 'Reach upper windows, roofs and branches.' },
+  ladder:   { name: 'Ladder', size: 2, from: 1, desc: 'Four parts that plug together. Reach upper windows, roofs and branches.' },
   hose:     { name: 'Hose', size: 1, from: 1, desc: 'Water from the truck tank. Never on burning grease or live power!' },
   treats:   { name: 'Cat treats', size: 1, from: 1, desc: 'Animals come to you instead of running off.' },
   axe:      { name: 'Axe', size: 1, from: 1, desc: 'Opens locked doors and windows, chops debris.' },
@@ -80,12 +80,14 @@ const SOAKED = {
 };
 /* water strengths of the hose. v: speed of the jet, n: drops per tick, use: tank per second, walk: how fast you can walk while spraying, kick: push backwards. With full water you practically stand still, as in real life */
 const FLOW = [
-  { name: 'Soft', v: .66, n: 1.8, use: 1.5, walk: .9, kick: 0, spread: .1 },
-  { name: 'Normal', v: 1, n: 2.5, use: 3, walk: .65, kick: 22, spread: .05 },
-  { name: 'Full', v: 1.3, n: 5, use: 7, walk: .42, kick: 230, spread: .035 },
+  { name: 'Soft', v: .66, n: 1.8, use: .75, walk: .9, kick: 0, spread: .1 },
+  { name: 'Normal', v: 1, n: 2.5, use: 1.5, walk: .65, kick: 22, spread: .05 },
+  { name: 'Full', v: 1.3, n: 5, use: 3.5, walk: .42, kick: 230, spread: .035 },
 ];
 /* empty tank: only the little water that flows in comes out again, as a steady trickle */
 const DRY = { v: .3, n: .7, use: 0, walk: .9, kick: 0, spread: .16, pw: .3 };
+/* the ladder has four parts that plug together: height in cells with 1 to 4 parts */
+const LADDER = [9, 17, 26, 34];
 const MISSIONS = [
   { id: 'cat', title: 'Up a Tree', code: 'TECH 1 – Animal in distress', addr: 'Linden Park, big oak', home: 'breakfast', when: 'Saturday, 08:12', calm: 'Pancakes. A slow, perfect morning.', dest: 'park', site: 'park', sky: 'day', rec: ['ladder', 'hose'], useful: ['treats'],
     info: [[0, 'Cat stuck in the big oak in Linden Park.'], [6, 'Caller is Mia, age 7. The cat is called Biscuit and is "a bit jumpy".'], [13, 'Mia says a paper lantern in the tree is flickering. Dry leaves below it.']],
@@ -137,3 +139,7 @@ const MISSIONS = [
     clue: 'The town square was saved. The brigade stays. And Biscuit got a very small helmet.' },
 ];
 const missionItems = idx => Object.keys(ITEMS).filter(k => ITEMS[k].from <= idx + 1);
+
+/* texts in these tables that get translated, see lang.js */
+Lang.data.push([ITEMS, 'name', 'desc'], [GEAR, 'name'], [UPGRADES, 'group', 'name', 'fx'], [PERKS, 'name', 'desc'], [[{ list: RANKS }, { list: INTRO }, { list: NAMES }], 'list'], [SOAKED, 'water', 'soft', 'full', 'foam', 'co2', 'end'], [FLOW, 'name'],
+  [MISSIONS, 'title', 'code', 'addr', 'when', 'calm', 'info', 'after', 'clue'], [STYLES, 'name', 'note']);
