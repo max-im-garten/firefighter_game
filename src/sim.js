@@ -47,6 +47,9 @@ const WATER = { soak: .01, shrink: .0112, dry: .03, keep: .9, flare: .1, again: 
    deep: how many are really stubborn: they glow brighter and need deepT more seconds of water, whatever its strength */
 const COAL = new Uint8Array(MATS.map(m => ['floor', 'beam', 'roof', 'furn', 'hay', 'trunk', 'branch', 'door', 'log'].includes(m.n) ? 1 : 0)); // what glows on
 const EMBER = { chance: .85, dry: .09, light: .7, cool: .0045, fade: .008, deep: .08, deepT: 5 };
+/* Water that runs over the floor. least: thinner films do nothing, full: from this depth on it works at full strength, cool: what it takes away from
+   embers per second, soak: how fast it soaks into deeper layers of a wooden floor, deep: how many layers it reaches, each one slower than the one above */
+const RUNOFF = { least: .012, full: .2, cool: .3, soak: .7, deep: 4 };
 class Sim {
   constructor(w, h) {
     this.w = w; this.h = h; const n = w * h; this.mat = new Uint8Array(n); this.fuel = new Float32Array(n); this.temp = new Float32Array(n).fill(20); this.wet = new Float32Array(n);
@@ -136,14 +139,21 @@ class Sim {
     const { w, mat, smoke, temp } = this, d = f.dir; for (let r = 0; r < 11; r++) { const y = f.y - r; if (y < 1) break; let x = f.x; const cells = []; for (let k = 0; k < 46; k++) { x += d; if (x < 1 || x >= w - 1 || BLOCK[mat[y * w + x]]) break; cells.push(y * w + x); }
       for (let k = cells.length - 1; k >= 0; k--) { const i = cells[k], nxt = i + d, mv = smoke[i] * .55; if (mv < .001) continue; if (k < cells.length - 1 || !BLOCK[mat[nxt]]) { if (smoke[nxt] < 1.1) { smoke[nxt] += mv; smoke[i] -= mv; } } else if (!BLOCK[mat[i - w]] && smoke[i - w] < 1.1) { smoke[i - w] += mv; smoke[i] -= mv; } temp[i] -= (temp[i] - 20) * dt * .8; } }
   }
+  /* water with depth a stands or runs on cell i, k is the floor below it: puts out embers there and soaks through to what burns further down */
+  seep(k, a) {
+    if (a < RUNOFF.least) return; const { w, mat, wet, glow, burn, temp } = this, f = Math.min(1, a / RUNOFF.full) / 60;
+    for (let r = 0; r < RUNOFF.deep && k < mat.length && FLAM[mat[k]] && BLOCK[mat[k]]; r++, k += w) { const q = f / (1 + r * .7); this.hit[k] = this.tick;
+      if (glow[k] > 0) this.chill(k, q); else { wet[k] = Math.min(1, wet[k] + q * RUNOFF.soak); if (burn[k] <= 0 && temp[k] > 60) temp[k] -= q * 300; } }
+  }
+  chill(k, q) { this.glow[k] = Math.max(.001, this.glow[k] - q * RUNOFF.cool); this.wet[k] = Math.max(this.wet[k], .5); if (Math.random() < q * 2) this.events.push(1, k % this.w, k / this.w | 0); }
   stepWater() {
     const { w, h, mat, water, wet, temp, inside, burn } = this; const dir = this.tick % 2 ? 1 : -1;
     for (let y = h - 1; y >= 0; y--) for (let q = 0; q < w; q++) {
       const x = dir > 0 ? q : w - 1 - q, i = y * w + x; let a = water[i]; if (a <= 0) continue; if (BLOCK[mat[i]]) { water[i] = 0; continue; }
       if (y === h - 1) { water[i] = 0; continue; } const d = i + w;
       if (!BLOCK[mat[d]]) { const mv = Math.min(a, 1 - water[d]); if (mv > 0) { water[d] += mv; a -= mv; } }
-      else if (FLAM[mat[d]]) wet[d] = 1;
-      if (a > 0) for (const dx of [dir, -dir]) { const nx = x + dx; if (nx < 0 || nx >= w) { a *= .6; continue; } const k = i + dx; if (BLOCK[mat[k]]) { if (FLAM[mat[k]]) wet[k] = Math.max(wet[k], .8); continue; } const g = a - water[k]; if (g > .001) { water[k] += g * .4; a -= g * .4; } }
+      else { if (FLAM[mat[d]]) { wet[d] = 1; this.seep(d, a); } if (this.glow[i] > 0 && a > RUNOFF.least) { this.hit[i] = this.tick; this.chill(i, Math.min(1, a / RUNOFF.full) / 60); } } // also embers in things that stand in the water
+      if (a > 0) for (const dx of [dir, -dir]) { const nx = x + dx; if (nx < 0 || nx >= w) { a *= .6; continue; } const k = i + dx; if (BLOCK[mat[k]]) { if (FLAM[mat[k]]) { wet[k] = Math.max(wet[k], .8); if (this.glow[k] > 0 && a > RUNOFF.least) { this.hit[k] = this.tick; this.chill(k, Math.min(1, a / RUNOFF.full) / 60); } } continue; } const g = a - water[k]; if (g > .001) { water[k] += g * .4; a -= g * .4; } }
       if (a < .05 || !inside[i]) a -= a < .05 ? .0012 : .0035 * this.drain * 4; if (temp[i] > 80) { temp[i] -= 60 * a; }
       if (a > .04) { if (burn[i] > 0) wet[i] = Math.min(1, wet[i] + a * .03); else wet[i] = Math.max(wet[i], .9); if (burn[i] > 0 && a > .4) { burn[i] = 0; temp[i] = 60; this.events.push(1, x, y); } }
       water[i] = a > 0 ? a : 0;

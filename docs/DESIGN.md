@@ -40,7 +40,7 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 - **Fire** uses up its fuel, heats its neighbours (more upwards) and throws sparks. Burning plastic drips. Each material has its own ignition heat and burning time.
 - **Smoke** rises, collects under ceilings and sinks lower as it gets thicker. Crouch to stay below it. Thick smoke slows the fire down.
-- **Water** falls, spreads, cools and soaks. Soaked things do not catch fire. A burning cell shrinks first and needs a steady jet, so a short splash is not enough.
+- **Water** falls, spreads, cools and soaks. Soaked things do not catch fire. A burning cell shrinks first and needs a steady jet, so a short splash is not enough. Water that runs along the floor (`seep`, values in `RUNOFF`) puts out flames and embers in the floor and soaks into the layers below.
 - **The fan** pushes smoke through a room and out of the next opening. In *Smoke on the Stairs* one flat is so black that you only find the people in it after blowing it clear.
 - **The hose** lies where you walked and is reeled in when you walk back.
 - **Wrong tool, real trouble:** water on burning grease explodes, water on chemicals makes toxic fumes, and water near live power gives a shock.

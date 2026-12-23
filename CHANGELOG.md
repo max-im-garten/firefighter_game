@@ -2,6 +2,10 @@
 
 The version number stands in `src/edition.js` and on the title screen. How to make a new version: `docs/RELEASES.md`.
 
+## 0.1.3 – 23 December 2026
+
+- Water that runs along the floor puts out flames and embers in it and slowly soaks into deeper layers. Before, the embers glowed on under the water.
+
 ## 0.1.2 – 23 December 2026
 
 - Mission 1: when the lantern falls, an event window shows it, wherever you are. A flame marker leads you to the fire until it is out, the new task blinks in the list, and an alarm sounds.
