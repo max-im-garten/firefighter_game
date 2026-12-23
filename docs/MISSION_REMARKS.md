@@ -107,7 +107,16 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 
 `hill` · FIRE 4 – Wildfire
 
-*Remarks:* none yet.
+*Remarks:*
+
+- The wildfire is put out instantly, so it is no big challenge. (23 December 2026)
+
+*What the code does today (nothing changed):*
+
+- The fire starts right next to the creek, where the pump gives endless water. Fire and water are only about 13 cells (one eighth of the screen) apart.
+- It stays small. If nobody helps, only about 35 to 60 cells burn at the same time during the first minute, as one narrow front. It then grows to about 110 cells.
+- Grass and leaves leave no embers (`COAL`), so the fire does not come back once the flames are out.
+- Sparks that start new fires ahead of the front are rare, about one every 7 seconds, and land close to it.
 
 ## 11. Ten Thousand Lights
 
