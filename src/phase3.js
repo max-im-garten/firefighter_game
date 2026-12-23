@@ -123,7 +123,7 @@ class Phase3 {
     if (Input.pressed('swap') && this.hands.length) { this.cur = (this.cur + 1) % this.hands.length; Sound.play('click'); UI.tools(this); } if (Input.pressed('drop')) this.dropVictim(); if (tool === 'hose') { if (Input.pressed('flow')) this.setFlow((this.flow + 1) % FLOW.length); else if (Input.wheel) this.setFlow(clamp(this.flow + Input.wheel, 0, FLOW.length - 1)); }
     this.aim(using, kbAim); this.sprayOn = false; const drag = Input.touch && Input.mouse.down && PLACE.includes(tool); // on a touch screen: drag the preview, let go to place
     if (this.touchPlan && !Input.mouse.down) { if (!this.busy && !this.mini && PLACE.includes(tool)) this.deploy(tool); this.touchPlan = false; } else if (drag && !this.busy && !this.mini) this.touchPlan = true;
-    if (using && !drag && !this.busy && !this.mini) this.useTool(tool, dt); else { this.useT = 0; this.usedOnce = false; } Sound.loop('spray', this.sprayOn ? (tool === 'hose' ? [.5, 1, 1.7][this.flow] : 1) : 0); Sound.loop('saw', this.sawOn ? 1 : 0); this.sawOn = false;
+    if (using && !drag && !this.busy && !this.mini) this.useTool(tool, dt); else { this.useT = 0; this.usedOnce = false; } Sound.loop('spray', this.sprayOn ? (tool !== 'hose' ? 1 : !this.endless && this.tank <= 0 ? .2 : [.5, 1, 1.7][this.flow]) : 0); Sound.loop('saw', this.sawOn ? 1 : 0); this.sawOn = false;
     if (!this.busy && !this.mini) this.interact();
   }
   onPlat() { return this.floorAt(this.p.x, this.p.y, false) === 2; }
@@ -163,15 +163,24 @@ class Phase3 {
   }
 
   /* ---------- tools ---------- */
-  aim(using, kb) { const p = this.p, hx = p.x + p.face * 6, hy = p.y - (p.crouch ? 6 : 11); if (Input.mouse.down || (Input.mouse.moved && !kb && !Input.touch)) { const mx = Input.mouse.x + this.cam, my = Input.mouse.y; this.ang = Math.atan2(my - hy, mx - hx); if (using && Input.mouse.down && Math.abs(mx - p.x) > 6) p.face = mx > p.x ? 1 : -1; } else this.ang = p.face > 0 ? p.tilt : Math.PI - p.tilt; this.hx = hx; this.hy = hy; }
+  /* the hand that holds the nozzle. Aiming, drawing and the water itself all use this one place */
+  hand() { const p = this.p; return p.crouch ? [p.x + p.face * 11, p.y - 5] : [p.x + p.face * 8, p.y - 11]; }
+  /* the tip of the nozzle, but never inside or behind a wall */
+  nozzle() { const p = this.p, s = this.sim, [hx, hy] = this.hand(), c = Math.cos(this.ang), n = Math.sin(this.ang); let bx = p.x, by = hy; const ok = (x, y) => { const i = Math.floor(x / 4), j = Math.floor(y / 4); return j < 0 || !s.ok(i, j) || !BLOCK[s.mat[s.i(i, j)]]; }; for (let k = 0; k <= 6; k++) { const x = lerp(p.x, hx, k / 6); if (!ok(x, hy)) return [bx, by]; bx = x; } for (let k = 1; k <= 10; k++) { const x = hx + c * k, y = hy + n * k; if (!ok(x, y)) break; bx = x; by = y; } return [bx, by]; }
+  /* the nozzle follows the cursor all the time, also without water. The keyboard (F) and touch use the tilt */
+  aim(using, kb) {
+    const p = this.p, m = Input.mouse, tool = this.hands[this.cur], jet = ['hose', 'foam', 'co2'].includes(tool) && !this.carry;
+    if (m.down || (m.live && !kb && !Input.touch)) { const mx = m.x + this.cam; if ((jet || (using && m.down)) && Math.abs(mx - p.x) > 6) p.face = mx > p.x ? 1 : -1; const [hx, hy] = this.hand(); this.ang = Math.atan2(m.y - hy, mx - hx); if (Math.cos(this.ang) * p.face < 0) this.ang = m.y < hy ? -Math.PI / 2 : Math.PI / 2; /* never through your own body */ }
+    else this.ang = p.face > 0 ? p.tilt : Math.PI - p.tilt;
+  }
   setFlow(k) { if (k === this.flow) return; this.flow = k; Sound.play('click'); this.fx = this.fx.filter(f => !f.flow); this.fx.push({ k: 'txt', flow: 1, s: 'Water: ' + FLOW[k].name, x: this.p.x, y: this.p.y - 34, vx: 0, vy: -8, t: 1 }); UI.tools(this); }
   useTool(id, dt) {
     const p = this.p, s = this.sim; this.useT = (this.useT || 0) + dt; const once = !this.usedOnce;
     if (!id) { if (once) { this.usedOnce = true; if (this.p.x < this.sheetEnd() + 14) return; UI.toast('Your hands are empty. Your equipment is on the sheet next to the truck.', 2); } return; }
-    if (id === 'hose') { const F = FLOW[this.flow];
-      if (!this.endless && this.tank <= 0) { if (once) { this.usedOnce = true; Sound.play('bad'); UI.toast('The tank is empty! Connect a hydrant, use a pump at open water – or wait for the refill.', 3); } return; } if (!this.endless) this.tank = Math.max(0, this.tank - dt * F.use); this.sprayOn = true; const pw = this.run.train ? 1 : [1, 1.3, 1.65][Save.up('press')], n = Math.floor(F.n + Math.random()); for (let i = 0; i < n; i++) { const a = this.ang + rnd.range(-F.spread, F.spread), v = 285 * F.v * Math.sqrt(pw) * rnd.range(.92, 1.06); this.drops.push({ k: 'water', x: this.hx + Math.cos(a) * 6, y: this.hy + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 3.4, pw }); } const kx = Math.cos(this.ang); if (p.ground && this.floorAt(p.x - sign(kx) * 9, p.y, false)) p.vx -= kx * F.kick * (p.crouch ? .2 : 1) * dt; /* full power pushes you back, crouching holds you; never over an edge */
+    if (id === 'hose') { const dry = !this.endless && this.tank <= 0, F = dry ? DRY : FLOW[this.flow]; if (dry && this.t - (this.dryT ?? -9) > 5) { this.dryT = this.t; Sound.play('bad'); UI.toast('The tank is empty! Let go so it can refill, connect a hydrant or use a pump at open water.', 3); }
+      if (!this.endless) this.tank = Math.max(0, this.tank - dt * F.use); this.sprayOn = true; const pw = this.run.train ? 1 : [1, 1.3, 1.65][Save.up('press')], n = Math.floor(F.n + Math.random()); for (let i = 0; i < n; i++) { const [nx, ny] = this.nozzle(), a = this.ang + rnd.range(-F.spread, F.spread), v = 285 * F.v * Math.sqrt(pw) * rnd.range(.92, 1.06); this.drops.push({ k: 'water', x: nx, y: ny, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 3.4, pw: pw * (F.pw || 1) }); } const kx = Math.cos(this.ang); if (p.ground && this.floorAt(p.x - sign(kx) * 9, p.y, false)) p.vx -= kx * F.kick * (p.crouch ? .2 : 1) * dt; /* full power pushes you back, crouching holds you; never over an edge */
     } else if (id === 'foam' || id === 'co2') {
-      if (this.uses[id] <= 0) { if (once) { this.usedOnce = true; UI.toast('Empty. Put it back on the sheet to refill it.', 2); } return; } this.uses[id] -= dt * (id === 'foam' ? 5.5 : 6.5); this.sprayOn = true; for (let i = 0; i < 2; i++) { const a = this.ang + rnd.range(-.16, .16), v = rnd.range(130, 185); this.drops.push({ k: id, x: this.hx + Math.cos(a) * 6, y: this.hy + Math.sin(a) * 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: id === 'co2' ? .5 : 1.2, pw: 1 }); }
+      if (this.uses[id] <= 0) { if (once) { this.usedOnce = true; UI.toast('Empty. Put it back on the sheet to refill it.', 2); } return; } this.uses[id] -= dt * (id === 'foam' ? 5.5 : 6.5); this.sprayOn = true; for (let i = 0; i < 2; i++) { const [nx, ny] = this.nozzle(), a = this.ang + rnd.range(-.16, .16), v = rnd.range(130, 185); this.drops.push({ k: id, x: nx, y: ny, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: id === 'co2' ? .5 : 1.2, pw: 1 }); }
     } else if (id === 'saw') { this.sawOn = true; if (this.useT > .09) { this.useT = 0; this.cut(p.face, [M.log, M.leaf, M.branch, M.door, M.beam, M.furn, M.grass, M.trunk], 2); } }
     else if (id === 'axe') { if (once || this.useT > .42) { this.usedOnce = true; this.useT = 0; this.swing = .2; Sound.play('chop'); const n = this.cut(p.face, [M.door, M.glass, M.rubble, M.furn, M.leaf, M.grass, M.beam], 9); if (n) Game.bump(2); } }
     else if (id === 'absorb') { if (this.useT > .06) { this.useT = 0; this.sprinkle(); } }
@@ -292,7 +301,7 @@ class Phase3 {
   stepPlaced(dt) {
     const s = this.sim, S = this.site; for (const q of this.placed) {
       if (q.kind === 'pump' && q.drain) { let left = .95; const cx = Math.floor(q.x / 4), cy = Math.floor(q.y / 4) - 1; for (let r = 0; r < 30 && left > 0; r++) for (const dx of r ? [-r, r] : [0]) for (let dy = 0; dy > -4 && left > 0; dy--) { const x = cx + dx, y = cy + dy; if (!s.ok(x, y)) continue; const k = s.i(x, y), a = Math.min(left, s.water[k]); s.water[k] -= a; left -= a; } if (Math.random() < .5) this.fx.push({ k: 'drip', x: 6 + rnd.range(0, 6), y: S.G * 4 - 12, vx: -20, vy: 10, t: .5 }); }
-      if (q.kind === 'monitor') { if (!this.endless && this.tank <= 0) continue; q.think = (q.think || 0) - dt; if (q.think <= 0) { q.think = .3; const w = s.burning ? this.cannonAim(q) : null; if (w !== null) { q.want = w; q.tt = 1.2; } } q.tt = (q.tt || 0) - dt; if (q.tt > 0) { const v = 300; q.a += clamp(angDiff(q.a, q.want), -3 * dt, 3 * dt); if (!this.endless) this.tank = Math.max(0, this.tank - dt * 2.2); for (let i = 0; i < 6; i++) { const a = q.a + rnd.range(-.07, .07); this.drops.push({ k: 'water', x: q.x, y: q.y - 11, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2, pw: 1.3 }); } } }
+      if (q.kind === 'monitor') { if (this.endless || this.tank >= 8) q.dry = false; else if (this.tank <= 0) q.dry = true; if (q.dry) continue; /* waits for some pressure instead of stuttering */ q.think = (q.think || 0) - dt; if (q.think <= 0) { q.think = .3; const w = s.burning ? this.cannonAim(q) : null; if (w !== null) { q.want = w; q.tt = 1.2; } } q.tt = (q.tt || 0) - dt; if (q.tt > 0) { const v = 300; q.a += clamp(angDiff(q.a, q.want), -3 * dt, 3 * dt); if (!this.endless) this.tank = Math.max(0, this.tank - dt * 2.2); for (let i = 0; i < 6; i++) { const a = q.a + rnd.range(-.07, .07); this.drops.push({ k: 'water', x: q.x, y: q.y - 11, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 2, pw: 1.3 }); } } }
       if (q.sq > 0) q.sq = Math.max(0, q.sq - dt * 2);
     }
   }
@@ -434,14 +443,14 @@ class Phase3 {
     const p = this.p, tool = this.hands[this.cur], look = heroLook({ ...OUTFITS[this.run.outfit || 'casual'], gear: this.run.gear, scba: this.worn.scba, hazmat: this.worn.hazmat }), moving = Math.abs(p.vx) > 14, f = p.walk & 3, using = this.sprayOn || this.sawOn || this.swing > 0; let pose = 'idle'; if (this.fainting > 0) pose = 'ko'; else if (p.mode === 'climb') pose = p.seg.stairs ? 'run' + f : 'climb' + (f & 1); else if (p.crouch) pose = moving ? 'crawl' + (f & 1) : 'crouch'; else if (!p.ground) pose = 'jump'; else if (this.carry) pose = 'carry' + (moving ? f : 0); else if (using) pose = moving ? 'carry' + f : 'spray'; else if (moving) pose = 'run' + f;
     if (this.done && !this.lost && p.ground) pose = this.t % .8 < .4 ? 'wave' : 'idle'; if (p.inv > 0 && (this.t * 16 | 0) % 2) c.globalAlpha = .5; this.drawStowed(c); blit(c, sideDude(look, pose), p.x + (this.coughT > 0 ? Math.round(Math.sin(this.t * 50)) : 0), p.y + 1 + (this.coughT > .2 ? 1 : 0), p.face < 0); c.globalAlpha = 1;
     if (this.carry) { const v = this.carry; if (v.kind === 'cat') blit(c, catSprite('sit'), p.x + p.face * 8, p.y - 8, p.face < 0); else if (v.animal) blit(c, animal(v.kind), p.x + p.face * 7, p.y - 9, p.face < 0); else blit(c, sideDude(CAST[v.look], 'ko'), p.x + p.face * 3, p.y - 15, p.face < 0); }
-    else if (tool && !(this.fainting > 0) && p.mode !== 'climb') this.drawHeld(c, tool);
+    else if (tool && !(this.fainting > 0) && (p.mode !== 'climb' || ['hose', 'foam', 'co2'].includes(tool))) this.drawHeld(c, tool);
     if (this.worn.thermal && !(this.fainting > 0)) { const x = Math.round(p.x + p.face * (p.crouch ? 8 : 5)), y = Math.round(p.y - (p.crouch ? 15 : 22)); R(c, C.black, x - 3, y - 2, 7, 6); R(c, C.slate, x - 2, y - 1, 5, 4); R(c, C.hot, x + p.face, y, 2, 2); }
     if (this.worn.scba && this.inSmoke) { const [hx, hy] = this.head(); if (this.t % 1.2 < .1) this.fx.push({ k: 'steam', x: hx + p.face * 5, y: hy, vx: p.face * 10, vy: -10, t: .4 }); }
   }
   /* the tool in your hands */
   drawHeld(c, tool) {
-    const p = this.p, low = p.crouch, hx = p.x + p.face * (low ? 11 : 8), hy = p.y - (low ? 5 : 11), flip = p.face < 0, idle = p.face > 0 ? -.1 : Math.PI + .1;
-    if (['hose', 'foam', 'co2'].includes(tool)) { const a = this.sprayOn ? this.ang : idle; if (tool !== 'hose') blit(c, icon(tool), p.x - p.face * 6, p.y - (low ? 0 : 2), flip); for (let i = 0; i < 9; i++) { const x = Math.round(hx + Math.cos(a) * i), y = Math.round(hy + Math.sin(a) * i); R(c, C.black, x - 2, y - 2, 4, 4); } for (let i = 0; i < 9; i++) R(c, i > 5 ? C.silver : tool === 'hose' ? C.red : C.slate, Math.round(hx + Math.cos(a) * i) - 1, Math.round(hy + Math.sin(a) * i) - 1, 2, 2); }
+    const p = this.p, low = p.crouch, [hx, hy] = this.hand(), flip = p.face < 0;
+    if (['hose', 'foam', 'co2'].includes(tool)) { const a = this.ang ?? (p.face > 0 ? -.1 : Math.PI + .1); if (tool !== 'hose') blit(c, icon(tool), p.x - p.face * 6, p.y - (low ? 0 : 2), flip); for (let i = 0; i < 9; i++) { const x = Math.round(hx + Math.cos(a) * i), y = Math.round(hy + Math.sin(a) * i); R(c, C.black, x - 2, y - 2, 4, 4); } for (let i = 0; i < 9; i++) R(c, i > 5 ? C.silver : tool === 'hose' ? C.red : C.slate, Math.round(hx + Math.cos(a) * i) - 1, Math.round(hy + Math.sin(a) * i) - 1, 2, 2); }
     else if (tool === 'axe') { c.save(); c.translate(Math.round(hx), Math.round(hy)); c.scale(p.face, 1); c.rotate(this.swing > 0 ? 1.5 - this.swing * 6 : .25); c.drawImage(icon('axe').cv, -7, -13); c.restore(); }
     else if (tool === 'ladder') { const y = Math.round(p.y - (low ? 6 : 10)), x = Math.round(p.x); R(c, C.black, x - 19, y - 3, 38, 9); R(c, C.amber, x - 18, y - 2, 36, 2); R(c, C.amber, x - 18, y + 3, 36, 2); for (let i = -15; i < 18; i += 5) R(c, C.tan, x + i, y, 2, 3); }
     else { const on = tool === 'saw' && this.sawOn; blit(c, icon(tool), hx + p.face * 4 + (on ? rnd.range(-1, 1) : 0), hy + (low ? 5 : 8), flip); }
@@ -449,7 +458,7 @@ class Phase3 {
   }
   /* what you carry but do not use right now hangs on your back; when climbing or carrying someone that is everything */
   drawStowed(c) {
-    const p = this.p; if (this.fainting > 0) return; const all = p.mode === 'climb' || this.carry, list = this.hands.filter((id, i) => all || i !== this.cur), base = this.worn.scba ? 11 : 8;
+    const p = this.p; if (this.fainting > 0) return; const all = this.carry || (p.mode === 'climb' && !['hose', 'foam', 'co2'].includes(this.hands[this.cur])), list = this.hands.filter((id, i) => all || i !== this.cur), base = this.worn.scba ? 11 : 8;
     list.forEach((id, i) => { const x = p.x - p.face * (base + i * 5), y = p.y - (p.crouch ? 3 : 5) - i * 3; if (id === 'ladder') { const X = Math.round(p.x - p.face * 5); R(c, C.black, X - 5, p.y - 33, 11, 34); R(c, C.amber, X - 4, p.y - 32, 2, 32); R(c, C.amber, X + 3, p.y - 32, 2, 32); for (let k = 3; k < 32; k += 5) R(c, C.tan, X - 2, p.y - 32 + k, 5, 2); } else blit(c, icon(id), x, y, p.face > 0); });
   }
   drawRope(c) {

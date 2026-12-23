@@ -84,6 +84,8 @@ const FLOW = [
   { name: 'Normal', v: 1, n: 2.5, use: 3, walk: .65, kick: 22, spread: .05 },
   { name: 'Full', v: 1.3, n: 5, use: 7, walk: .42, kick: 230, spread: .035 },
 ];
+/* empty tank: only the little water that flows in comes out again, as a steady trickle */
+const DRY = { v: .3, n: .7, use: 0, walk: .9, kick: 0, spread: .16, pw: .3 };
 const MISSIONS = [
   { id: 'cat', title: 'Up a Tree', code: 'TECH 1 – Animal in distress', addr: 'Linden Park, big oak', home: 'breakfast', when: 'Saturday, 08:12', calm: 'Pancakes. A slow, perfect morning.', dest: 'park', site: 'park', sky: 'day', rec: ['ladder', 'hose'], useful: ['treats'],
     info: [[0, 'Cat stuck in the big oak in Linden Park.'], [6, 'Caller is Mia, age 7. The cat is called Biscuit and is "a bit jumpy".'], [13, 'Mia says a paper lantern in the tree is flickering. Dry leaves below it.']],

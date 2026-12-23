@@ -35,7 +35,7 @@ const KEYMAP = {
   KeyL: 'lights', KeyK: 'siren', KeyH: 'horn', KeyP: 'phone', Escape: 'pause',
 };
 const Input = {
-  held: {}, hit: {}, stick: { x: 0, y: 0 }, mouse: { x: 0, y: 0, down: false, moved: false }, touch: false,
+  held: {}, hit: {}, stick: { x: 0, y: 0 }, mouse: { x: 0, y: 0, down: false, moved: false, live: false }, touch: false,
   aimTouch: false, wheel: 0,
   down(a) { return !!this.held[a]; },
   pressed(a) { return !!this.hit[a]; },
