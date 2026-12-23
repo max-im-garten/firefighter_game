@@ -32,6 +32,11 @@ const UI = {
     const f = $('prompt2'), k2 = two ? key(two.act) + two.label : ''; if (k2 !== this.toolPrompt) { this.toolPrompt = k2; f.hidden = !two; if (two) { this.toolAct = two.act; f.innerHTML = keyPic(two.act); f.append(two.label); } }
     this.mainAct = act; const e = $('prompt'), k = s ? s + (prog === null) + info + noKey : ''; if (k !== this.promptKey) { this.promptKey = k; e.hidden = !s; e.className = info ? 'info' : ''; if (s) { const d = noKey || info || prog !== null ? '' : keyPic(act); e.innerHTML = `<i style="width:0"></i><span>${d}</span>`; e.lastChild.append(s); } } if (s) e.firstChild.style.width = clamp(prog === null ? bar : prog, 0, 1) * 100 + '%';
   },
+  /* a bar that fills only by tapping: the button is shown big, dips with every tap and pulses in between */
+  mash(s, fill, hit) {
+    const e = $('prompt'), k = 'mash' + s + key('use'); this.mainAct = 'use'; if (k !== this.promptKey) { this.promptKey = k; e.hidden = false; e.className = 'mash'; e.innerHTML = `<i></i><span>${keyPic('use')}</span>`; e.lastChild.append(s); } e.firstChild.style.width = clamp(fill, 0, 1) * 100 + '%';
+    if (hit) { e.classList.add('hit'); clearTimeout(this.mashT); this.mashT = setTimeout(() => e.classList.remove('hit'), 90); }
+  },
   gear(g) { const k = JSON.stringify(g); if (k === this.gearKey) return; this.gearKey = k; $('gear').innerHTML = Object.keys(GEAR).map(q => `<span class="${g[q] ? 'on' : ''}" title="${GEAR[q].name}">${img(GEAR[q].icon, '')}</span>`).join(''); },
   phoneShow(ms, n, buzz) {
     const e = $('phone'); if (!e.hidden && this.phoneKey === ms.id + n) return; const first = e.hidden; this.phoneKey = ms.id + n; e.hidden = false; const small = this.mode !== 'p1' || (first ? false : e.classList.contains('small')); e.className = (small ? 'small' : '') + (buzz ? ' buzz' : ''); const list = ms.info.slice(0, n);

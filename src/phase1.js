@@ -1,11 +1,13 @@
 'use strict';
 /* Phase 1 – the alarm goes off: get dressed, get to the truck, load it, go. */
+/* getting out of bed or the bathtub: how much of the bar one tap fills, and how much drains per second */
+const STUCK = { tap: .15, drain: .3 };
 class Phase1 {
   constructor(mi) {
     this.mi = mi; this.ms = MISSIONS[mi]; this.map = HOMES[this.ms.home](); const m = this.map;
     this.par = parTime(m); this.t = 0; this.calm = 4.2; this.alarm = false; this.done = false;
     this.p = { x: m.start[0] * 16 + 8, y: m.start[1] * 16 + 12, vx: 0, vy: 0, dir: 0, walk: 0, gear: {}, stun: 0, bike: false };
-    this.stuck = m.stuck ? (Save.perk('sleeper') ? .3 : 1) : 0; this.busy = null; this.lit = false; this.torch = false; this.say = null; this.parts = []; this.prints = [];
+    this.stuck = this.stuck0 = m.stuck ? (Save.perk('sleeper') ? .3 : 1) : 0; this.busy = null; this.lit = false; this.torch = false; this.say = null; this.parts = []; this.prints = [];
     this.chores = m.acts.filter(a => a.type === 'chore'); this.infoN = 0; this.load = []; this.held = []; this.cookies = 0; this.loadOpen = false; this.climbs = {};
     this.npcs = m.npcs.map(n => ({ ...n, x: n.x * 16 + 8, y: n.y * 16 + 12, hx: n.x * 16 + 8, hy: n.y * 16 + 12, t: Math.random() * 3, dir: 0, walk: 0, say: 0 }));
     this.traffic = [0, 1, 2].map(i => ({ lane: i % 2, y: i * 130, v: i % 2 ? 62 : -62, col: [C.sky, C.amber, C.white][i], honk: 0 }));
@@ -148,7 +150,8 @@ class Phase1 {
   }
   interact(dt) {
     const p = this.p, m = this.map; if (!this.alarm) { UI.prompt(null); return; }
-    if (this.stuck > 0) { UI.prompt(Input.touch ? m.stuck : $t('{what} (tap repeatedly)', { what: m.stuck }), 1 - this.stuck); if (Input.pressed('use')) { this.stuck -= .26; Sound.play('step'); Game.bump(1); } this.stuck -= dt * .12; if (this.stuck <= 0) { Sound.play('ok'); } return; }
+    if (this.stuck > 0) { // only your taps fill the bar, and it drains between them
+      const hit = Input.pressed('use') || Input.mouse.clicked; if (hit) { this.stuck -= STUCK.tap; Sound.play('step'); Game.bump(1); } else this.stuck = Math.min(this.stuck0, this.stuck + dt * STUCK.drain * (Save.data.opt.relaxed ? .3 : 1)); UI.mash($t('{what} Tap fast!', { what: m.stuck }), 1 - this.stuck, hit); if (this.stuck <= 0) { UI.prompt(null); Sound.play('ok'); } return; }
     if (this.busy) {
       const b = this.busy; b.t += dt; UI.prompt(b.label, b.t / b.time);
       if (b.climb) { const k = clamp(b.t / b.time, 0, 1); p.x = lerp(b.fx, b.ex, k); p.y = lerp(b.fy, b.ey, k) - Math.sin(k * Math.PI) * 9; p.vx = p.vy = 0; }

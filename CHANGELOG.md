@@ -2,6 +2,10 @@
 
 The version number stands in `src/edition.js` and on the title screen. How to make a new version: `docs/RELEASES.md`.
 
+## 0.1.4 – 23 December 2026
+
+- Getting out of bed, off the couch or out of the bathtub: the bar fills only when you tap, and it drains in between. The button to tap is shown big. In relaxed mode it drains more slowly.
+
 ## 0.1.3 – 23 December 2026
 
 - Water that runs along the floor puts out flames and embers in it and slowly soaks into deeper layers. Before, the embers glowed on under the water.
