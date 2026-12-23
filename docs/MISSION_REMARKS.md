@@ -128,7 +128,25 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 
 `warehouse` · FIRE 4 – Warehouse fire
 
-*Remarks:* none yet.
+*Remarks:*
+
+- Opening the vents makes it too easy. (23 December 2026)
+- This is the first large fire. It should have several stages that need different tools: dealing with smoke, rescuing people with the infrared camera, and so on. (23 December 2026)
+
+*What the code does today (nothing changed):*
+
+- The lever for the roof vents is just inside the front door, takes 1 second and opens all vents at once. Measured with nobody fighting the fire: smoke at head height is down from 43% to 5% about 25 seconds after opening them. With closed vents it is still at 44% by then.
+- Without help the fire burns itself out in about 50 to 70 seconds, because the shelves are plastic and burn fast. Waiting is almost a way to win, as long as enough is left (15%, for the star 33%).
+- There is one person, the worker behind the jammed shutter, always at the same place. So the spreader is the only special tool that you really need.
+- The building is a single large hall, one storey high, with an office at the back. The thermal camera, fan, water cannon and foam are listed as useful, but nothing needs them.
+
+*Ideas for the plan (not decided):*
+
+- Stage 1, smoke: the lever is jammed or the vents only open one section each, so you need breathing gear and the fan to get in.
+- Stage 2, search: several workers in black smoke at changing places, only visible with the thermal camera.
+- Stage 3, shutter: free the way to the back with the spreader.
+- Stage 4, large fire: hydrant and water cannon hold the fire while it moves from section to section. Opened vents feed it with air.
+- The event window can announce each stage, for example when the next section catches fire.
 
 ## 12. Festival of Lights
 
