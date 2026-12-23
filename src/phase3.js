@@ -74,10 +74,11 @@ class Phase3 {
   }
 
   /* ---------- update ---------- */
+  toolsOff() { this.hoseOn = this.sprayOn = this.sawOn = false; Sound.loop('spray', 0); Sound.loop('saw', 0); }
   update(dt) {
     if (this.fade > 0 && !this.fainting) this.fade = Math.max(0, this.fade - dt * 2); if (this.truckOpen) dt *= .3; const S = this.site, sim = this.sim; this.t += dt;
     this.acc += dt; let n = 0; while (this.acc >= 1 / 30 && n < 3) { this.acc -= 1 / 30; n++; if (S.script) S.script(this, 1 / 30, false); this.stepPlaced(1 / 30); sim.step(); this.stepGrit(1 / 30); this.stepFlame(); this.stepEmbers(1 / 30); this.handleEvents(); } if (n === 3) this.acc = 0;
-    if (this.done) { this.endT += dt; if (this.endT > 2.6 && !this.left) { this.left = true; this.finish(); } } else this.t3 = this.t;
+    if (this.done) { this.endT += dt; if (this.endT > 2.6 && !this.left) { this.left = true; this.finish(); if (Game.paused) return; } } else this.t3 = this.t;
     if (this.laid < this.sheet.length && this.t > .3 + this.laid * .16) { this.laid++; Sound.play('load'); }
     this.updatePlayer(dt); this.updateDrops(dt); this.updateVictims(dt); this.updateFx(dt); this.updateCrew(dt); this.updateBackup(dt); this.updateRope(dt);
     if (!this.touchPlan) this.cam = lerp(this.cam, clamp(this.p.x + this.p.face * 34 - VIEW.w / 2, 0, S.w * 4 - VIEW.w), Math.min(1, dt * 4));
@@ -100,7 +101,7 @@ class Phase3 {
   }
   faint() {
     if (this.fainting || this.done) return; if (this.wind2) { this.wind2 = false; this.p.hp = 45; this.p.lungs = 60; UI.toast($t('Second wind! Back on your feet.'), 3); Sound.play('ok'); return; }
-    this.busy = null; this.hoseOn = false; this.fainting = 1.6; this.faints++; Sound.play('bad'); this.dropVictim();
+    this.busy = null; this.toolsOff(); this.fainting = 1.6; this.faints++; Sound.play('bad'); this.dropVictim();
   }
   updateFaint(dt) { this.fainting -= dt; this.fade = clamp(1.6 - this.fainting, 0, 1); if (this.fainting <= 0) { const p = this.p; this.fainting = 0; p.x = 118; p.y = this.site.G * 4; p.vx = p.vy = 0; p.mode = 'walk'; p.hp = 70; p.lungs = 100; this.air = Math.max(this.air, 40); this.speak('theo', { smoke: $t('Got you! It was the smoke that knocked you out. Wear breathing gear, or stay down low.'), fumes: $t('Got you! Those fumes knocked you out. You need the hazmat suit in there.'), heat: $t('Got you! You got too close to the fire. Keep your distance and cool it down first.'), water: $t('Got you! Keep your head above water next time.') }[this.lastHarm] || $t('Got you! Breathe. You were out cold. Slower next time, okay?'), 6); this.tipT = 6; this.run.t3x = (this.run.t3x || 0) + 15; } }
 
@@ -130,7 +131,7 @@ class Phase3 {
     if (p.y > S.h * 4 + 20) { p.y = S.G * 4; }
     // hose reach
     if (this.hands.includes('hose') && this.hoseFrom) { const d = dist(p.x, p.y, this.anchor.x, this.anchor.y); if (d > this.hoseLen) { const k = this.hoseLen / d, nx = this.anchor.x + (p.x - this.anchor.x) * k; if (this.free(nx, p.y, h)) p.x = nx; else p.vx = 0; if (!this.hoseMsg || this.t - this.hoseMsg > 4) { this.hoseMsg = this.t; UI.toast($t('The hose does not reach further.'), 1.6); } } }
-    this.exposure(dt); if (this.done) { UI.prompt(null); return; }
+    this.exposure(dt); if (this.done) { UI.prompt(null); this.toolsOff(); return; }
     const turn = (Input.pressed('swap') ? 1 : 0) - (Input.pressed('swapBack') ? 1 : 0); if (turn && this.hands.length) { this.cur = (this.cur + turn + this.hands.length) % this.hands.length; Pad.off = null; Sound.play('click'); UI.tools(this); } for (let n = 0; n < 3; n++) if (Input.pressed('slot' + (n + 1)) && this.hands[n] && n !== this.cur) { this.cur = n; Sound.play('click'); UI.tools(this); } if (tool === 'hose') { if (Input.pressed('flow')) this.setFlow((this.flow + 1) % FLOW.length); else if (Input.wheel) this.setFlow(clamp(this.flow + Input.wheel, 0, FLOW.length - 1)); } else if (tool === 'ladder' && !this.busy) { if (Input.pressed('flow')) this.setParts(this.parts % LADDER.length + 1); else if (Input.wheel) this.setParts(clamp(this.parts + Input.wheel, 1, LADDER.length)); }
     this.aim(using, kbAim); this.sprayOn = false; const drag = Input.touch && Input.mouse.down && PLACE.includes(tool); // on a touch screen: drag the preview, let go to place
     if (this.touchPlan && !Input.mouse.down) { if (!this.busy && !this.mini && PLACE.includes(tool)) this.deploy(tool); this.touchPlan = false; } else if (drag && !this.busy && !this.mini) this.touchPlan = true;
