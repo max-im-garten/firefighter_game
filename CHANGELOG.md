@@ -2,6 +2,10 @@
 
 The version number stands in `src/edition.js` and on the title screen. How to make a new version: `docs/RELEASES.md`.
 
+## 0.1.1 – 23 December 2026
+
+- Title screen: a link to the GitHub issues, for feedback and bugs. Also in the test version.
+
 ## 0.1.0 – 23 December 2026
 
 The first version with a number.
