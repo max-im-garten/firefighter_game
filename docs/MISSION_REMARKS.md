@@ -76,7 +76,15 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 
 `storm` · TECH 3 – Storm damage
 
-*Remarks:* none yet.
+*Remarks:*
+
+- The fallen tree catches fire quickly, and with only the tank it is impossible to put out. (23 December 2026)
+
+*What the code says about it (nothing changed):*
+
+- The site has no hydrant and no open water, so the tank is the only water there is.
+- The fire starts small, on the shelf in the living room. The trunk through the roof and its branch in the house are real wood ("log") that burns for a long time, and the crown is dry leaves, although it is raining.
+- The hose is neither recommended nor listed as useful for this mission, although putting out the fire is one of its goals.
 
 ## 10. Linden Hill
 
