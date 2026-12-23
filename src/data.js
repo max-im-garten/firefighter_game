@@ -16,7 +16,7 @@ const ITEMS = {
   spreader: { name: 'Rescue spreader', size: 2, from: 3, desc: 'The "jaws of life": opens wrecked cars and jammed shutters.' },
   absorb:   { name: 'Oil binder', size: 1, from: 3, desc: 'Sprinkle it on spilled fuel or chemicals. When the grains turn dark, the spill is soaked up.' },
   scba:     { name: 'Breathing set', size: 1, from: 4, desc: 'Clean air inside smoke, for as long as the bottle lasts.' },
-  pump:     { name: 'Pump', size: 2, from: 5, desc: 'Drains cellars – or feeds the hose from a pond.' },
+  pump:     { name: 'Pump', size: 2, from: 5, desc: 'Pumps water into a hose: out of a flooded cellar, or from a pond onto the fire.' },
   co2:      { name: 'CO2 extinguisher', size: 1, from: 5, desc: 'Safe on live electrics.' },
   saw:      { name: 'Chainsaw', size: 1, from: 6, desc: 'Cuts trunks, beams and firebreaks.' },
   fan:      { name: 'Smoke fan', size: 2, from: 7, desc: 'Blows smoke out through the next open window.' },

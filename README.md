@@ -25,10 +25,10 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 
 | Equipment | Tool button | Adjust | E / Y |
 |---|---|---|---|
-| Hose | water on, water off (by touch: while you touch the picture) | strength | connect an end, hold to take it off |
+| Hose | water on, water off (by touch: while you touch the picture) | strength | connect an end, hold to take it off or to lay the end down |
 | Water cannon | set up, then aim | | aim again, connect a hose |
 | Hydrant kit | set up at the outline | | connect a hose |
-| Pump | set up | | connect a hose |
+| Pump | set up at a pond or in a flooded cellar | | connect a hose, hold to pick it up |
 | Ladder | set up | length | |
 | Smoke fan, jump cushion, traffic cones | set up | | |
 | Axe | swing | | |
