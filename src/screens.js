@@ -3,7 +3,7 @@
 class Title {
   enter() { Sound.music('hub'); UI.hud(null); this.reset(); this.show(); }
   exit() { Sound.loop('siren', 0); }
-  reset() { this.demo = new Phase3({ mi: 3, t1: 0, t2: 0, par1: 1, par2: 1, gear: { T: 1, O: 1, J: 1, M: 1 }, load: ['hose', 'ladder', 'scba'], missing: [], cookies: 0, calm: true }); const d = this.demo; d.hands = ['hose']; d.away = true; d.truckX = -400; d.gear = d.sheet; d.sheet = []; d.crew = []; d.p.x = -400; d.p.face = 1; d.fade = 0; d.site.hydrant = undefined; this.act = 0; const [e, bird] = d.vict; e.vy = 0; e.flip = true; bird.x = 386; bird.y = 180; bird.vx = bird.vy = 0; d.vict[0].sayT = 99; d.vict[0].say = ''; d.vict[1].sayT = 99; d.vict[1].say = ''; this.t = -3; d.objs.length = 0; d.site.sprites.push(c => this.candle(c)); d.site.lamps.push([121.5, 52, 34, 255, 190, 100, () => this.t < 3]); }
+  reset() { this.demo = new Phase3({ mi: 3, t1: 0, t2: 0, par1: 1, par2: 1, gear: { T: 1, O: 1, J: 1, M: 1 }, load: ['hose', 'ladder', 'scba'], missing: [], cookies: 0, calm: true }); const d = this.demo; d.hands = ['hose']; d.away = true; d.truckX = -400; d.gear = d.sheet; d.sheet = []; d.crew = []; d.p.x = -400; d.p.face = 1; d.fade = 0; d.site.hydrant = undefined; this.act = 0; const [e, bird] = d.vict; e.vy = 0; e.flip = true; bird.x = 386; bird.y = 180; bird.vx = bird.vy = 0; d.vict[0].sayT = 99; d.vict[0].say = ''; d.vict[1].sayT = 99; d.vict[1].say = ''; this.t = -3; this.cheerT = 0; this.cheer = -1; d.objs.length = 0; d.site.sprites.push(c => this.candle(c)); d.site.lamps.push([121.5, 52, 34, 255, 190, 100, () => this.t < 3]); }
   show() {
     const s = Save.data, going = s.next > 0 || s.seen.intro; const p = UI.panel(`<div class="title"><div><h1>${$t('Drop<br>Everything!')}</h1><p>${$t('The Lindenbrook Volunteer Fire Brigade needs you')}</p></div><div class="row" style="justify-content:center"><button class="btn red" id="tplay">${going ? $t('Continue') : $t('Start')}</button><button class="btn plain" id="topt">${$t('Options')}</button></div></div>`, ''); $('tplay').onclick = () => { Sound.init(); if (!s.seen.intro) this.character(); else UI.wipe(() => Game.setScene(new Hub())); }; $('topt').onclick = () => { Sound.init(); this.options(); };
   }
@@ -18,13 +18,14 @@ class Title {
     if (at(5)) say(e, $t('Help! It is burning!'), 2.4); if (at(8.2)) say(bird, $t('SQUAWK! Hot! Hot!'), 1.8); if (at(10.8)) say(e, $t('Help! Down there!'), 1.6); e.call = this.act === 0 && t > 7 && !e.moving;
     if (d.away) { // it comes in from the left, slows down and stops; then the crew gets out and lays out the equipment
       const k = clamp((t - 5.9) / 2.2, 0, 1); d.truckX = lerp(d.cam - 170, 58, 1 - (1 - k) * (1 - k)); p.x = d.truckX + 40; Sound.loop('siren', k > 0 && k < 1 ? 1 : 0);
-      if (t > 8.3) { d.away = false; d.t = 0; d.sheet = d.gear; d.crew = [{ who: 'theo', x: 122, n: 0, sayT: 0, hit: 0, wet: 0, foam: 0 }]; d.hoseFrom = d.truckDev; p.x = 112; Sound.play('gear'); }
+      if (t > 8.3) { d.away = false; d.t = 0; d.sheet = d.gear; d.crew = [{ who: 'theo', x: 122, n: 0, sayT: 0, hit: 0, wet: 0, foam: 0 }]; d.hoseFrom = d.truckDev; p.x = 100; Sound.play('gear'); }
     } else { p.vx = p.x < 226 ? 66 : 0; p.x = Math.min(226, p.x + p.vx * dt); p.walk += p.vx * dt * .11; } if (at(10.1)) { d.placed.push({ kind: 'cushion', x: 288, y: 232, sq: 2.6 }); Sound.play('ok'); }
     if (this.act === 0) {
       if (t < 5) go(t < 1 ? 360 : t < 3.4 ? 384 : 372); else if (t < 7) { e.moving = false; e.flip = t > 6; } else if (go(330) && t > 13) { const w = d.site.doors.find(q => q.window && Math.abs(q.x * 4 - 322) < 8 && Math.abs(q.y * 4 - 184) < 16); if (w && !w.broken) { w.broken = true; d.setDoor(w, true); d.glassFx(w.x * 4, w.y * 4); } this.act = 1; this.jumpT = t; e.falling = true; e.vy = -110; say(e, $t('Wheeeee!'), 1.6); }
     } else if (this.act < 5) { // in the air: onto the cushion, two bounces, then down to the grass
       const end = this.act === 4 ? 232 : 218; e.vy += 420 * dt; e.y += e.vy * dt; e.x += clamp((this.act === 4 ? 244 : 288) - e.x, -44 * dt, 44 * dt); if (e.vy > 0 && e.y >= end) { e.y = end; if (this.act === 4) { e.falling = false; say(e, $t('Again!'), 2); } else { pad.sq = 1; e.vy = [0, -190, -130, -120][this.act]; } this.act++; }
     } else if (go(168)) { if (this.act === 5) { this.act = 6; e.safe = true; e.flip = false; say(e, $t('You are a treasure.'), 3); } }
+    if (this.act === 6 && t > 24 && (this.cheerT = (this.cheerT || 0) - dt) <= 0) { this.cheerT = 5; const L = [$t('You got this!'), $t('Do not worry about the carpet!'), $t('Go on, dear! You are doing great!'), $t('A bit more to the left!'), $t('I never liked that sofa anyway!'), $t('There will be cake for everybody!')]; say(e, L[(this.cheer = (this.cheer || 0) + 1) % L.length], 3); } // she cheers you on while her house burns
     this.fly(dt, e, bird);
   }
   /* the candle on the stool next to the bookshelf: it gets shorter and shorter, falls over and lights the papers */

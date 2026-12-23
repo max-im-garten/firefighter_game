@@ -87,3 +87,4 @@ label.opt { display: grid; grid-template-columns: 11em 1fr; gap: 10px; align-ite
 #tools { align-items: center; } #tools .flowk { position: absolute; right: 0; top: 0; z-index: 1; min-width: 24px; height: 24px; font: 700 16px/20px 'Jersey 15', sans-serif; text-align: center; border: 2px solid var(--line); background: var(--ink); color: #fff; } #tools .flowk.pb { background: #c42a35; line-height: 1; } [data-pad=nintendo] #tools .flowk.pb { background: #3a4466; }
 #panel button > .ph.b1 { right: auto; left: -9px; } #app.pad #panel { padding-bottom: 46px; }
 .pad #panel .title { padding-bottom: 44px; } #panel .card > .row.end:last-child { position: sticky; bottom: -14px; z-index: 2; background: var(--paper); padding: 8px 0; margin-bottom: -8px; } /* the buttons stay in view when a page is long */
+#tools em { position: absolute; left: 3px; top: 0; font: 700 15px/1.1 'Jersey 15', sans-serif; color: var(--ink); } #tools .wet { background: #8fd8ff; } /* water is running */

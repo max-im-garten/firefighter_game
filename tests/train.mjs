@@ -5,7 +5,7 @@ const setup = () => {
   Game.manual = true; UI.wipe = f => { Game.paused = false; f(); }; Save.data = Save.fresh(); const B = Bot;
   const safe = function* (v) { for (let n = 0; n < 900 && !v.safe; n++) yield; if (!v.safe) throw Error(v.name + ' is not safe'); }, fetch = function* (v, re = /^(Carry|Pick up|Talk to) /) { yield* B.walk(v.x - 6); yield* B.use(re); yield* B.home3(v); }, clear = function* (f, s, what) { for (let n = 0; n < s * 60 && !f(); n++) yield; if (!f()) throw Error('waited in vain: ' + what); };
   /* the wrong thing first: spray water at (x, y) until Theo steps in */
-  const wrong = function* (g, x, y) { yield* B.sel('hose'); for (let n = 0; n < 60 * 25 && !g.site.flags.tried; n++) { Input.mouse.down = Input.mouse.moved = true; Input.mouse.x = x - g.cam; Input.mouse.y = y; yield; } Input.mouse.down = false; if (!g.site.flags.tried) throw Error('Theo does not step in'); while (!g.p.ground) yield; };
+  const wrong = function* (g, x, y) { yield* B.sel('hose'); for (let n = 0; n < 60 * 25 && !g.site.flags.tried; n++) { Input.mouse.down = Input.mouse.moved = true; Input.mouse.x = x - g.cam; Input.mouse.y = y; yield; } B.off(); if (!g.site.flags.tried) throw Error('Theo does not step in'); while (!g.p.ground) yield; };
   window.TB = {
     *hose(g) {
       yield* B.truck('hose'); const T = g.site.towers, set = function* (f) { while (g.flow !== f) { if (f > g.flow) Input.wheel = 1; else Input.tap('flow'); yield; yield; } };
@@ -20,7 +20,7 @@ const setup = () => {
         yield* put(q, n); const y = q.y * 4; yield* B.climb('up', n === q.k + 1 ? y - 3 : 232 - LADDER[n - 1] * 4 + 2);
         if (n <= q.k) { if (g.p.y <= y) throw Error(`${n} parts reach platform ${q.k + 1}`); yield* B.climb('down', 232); }
         else { yield* B.off_('right'); if (q.k < 3) { yield* B.walk(q.x * 4 + 36); yield* B.use(/Ring/); } else { yield* B.walk(g.vict[0].x - 5); yield* B.use(/Carry|Talk to/); } yield* B.walk(g.placed[0].x, { until: () => g.p.mode === 'climb' }); yield* B.climb('down', 232); if (q.k === 3) { yield* B.home3(g.vict[0]); return; } }
-        yield* B.off_('left'); yield* B.walk(g.placed[0].x); yield* B.use(/Pick up the ladder/);
+        yield* B.off_('left'); yield* B.walk(g.placed[0].x); yield* B.use(/pick up the ladder/);
       }
     },
     *evac(g) {
@@ -44,7 +44,7 @@ const setup = () => {
       g.setFlow(1); yield* B.walk(320); yield* B.fight([320, 340], { max: 25, soft: 1 }); if (g.sim.burning + g.sim.glowing < 8) throw Error('the tank is enough for the big fire: ' + g.sim.burning);
       yield* B.truck('hydrant'); yield* B.walk(240); yield* B.use(/Set up the hydrant/); B.dry = 1; yield* B.truck('hose'); B.dry = 0; if (g.hoseFrom || g.supply(g.hoseFrom)) throw Error('a new hose has water'); yield* B.hook('hydrant'); yield* B.fight([310, 330, 350, 440], { max: 90 });
     },
-    *pump(g) { yield* B.truck('pump'); yield* B.walk(384); yield* B.deploy('pump'); yield* clear(() => g.objs[1].ok, 40, 'pit'); yield* B.walk(g.placed[0].x); yield* B.use(/Pick up the pump/); yield* B.walk(258); yield* B.deploy('pump'); B.dry = 1; yield* B.truck('hose'); B.dry = 0; yield* B.hook('pump'); yield* B.walk(430); yield* B.fight([430, 460], { max: 60 }); },
+    *pump(g) { yield* B.truck('pump'); yield* B.walk(384); yield* B.deploy('pump'); yield* clear(() => g.objs[1].ok, 40, 'pit'); yield* B.walk(g.placed[0].x); yield* B.use(/pick up the pump/); yield* B.walk(258); yield* B.deploy('pump'); B.dry = 1; yield* B.truck('hose'); B.dry = 0; yield* B.hook('pump'); yield* B.walk(430); yield* B.fight([430, 460], { max: 60 }); },
     *scba(g) { yield* B.truck('scba'); yield* B.walk(258); yield* B.use(/Open the door/); yield* fetch(g.vict[0]); },
     *thermal(g) { yield* B.truck('scba', 'thermal'); yield* fetch(g.vict[0]); yield* fetch(g.vict[1]); yield* fetch(g.vict[2]); },
     *fan(g) { yield* B.truck('fan'); yield* B.walk(272); B.off(); g.p.face = 1; yield* B.deploy('fan'); yield* clear(() => g.objs[2].ok, 40, 'smoke'); yield* fetch(g.vict[0]); },
@@ -93,7 +93,7 @@ const jet = await first.evaluate(() => { // the nozzle follows the cursor withou
   Input.clear(); Game.setScene(new Phase3(Training.run(0))); const g = Game.scene, p = g.p, out = []; document.getElementById('trGo').click(); g.hands = ['hose']; g.hoseFrom = g.truckDev; p.x = 270; const go = (a, fire) => { Input.mouse.live = true; Input.mouse.down = !!fire; Input.mouse.x = p.x - g.cam + Math.cos(a) * 90; Input.mouse.y = p.y - 11 + Math.sin(a) * 90; Game.tick(1 / 60); };
   for (const a of [-.4, -2.6, -1.2]) { Input.press(a < -2 ? 'right' : 'left'); for (let n = 0; n < 20; n++) go(a); Input.clear(); if (g.drops.length || Math.abs(angDiff(g.ang, a)) > .25 || p.face !== (Math.cos(a) > 0 ? 1 : -1)) out.push('cursor ' + a); }
   const keep = g.updateDrops; g.updateDrops = () => { }; for (let a = -3; a < 0; a += .2) { g.drops = []; go(a, 1); const [x, y] = g.hand(); if (!g.drops.length || g.drops.some(d => Math.hypot(d.x - x - Math.cos(g.ang) * 10, d.y - y - Math.sin(g.ang) * 10) > 1)) out.push('tip ' + a.toFixed(1)); } g.updateDrops = keep;
-  g.tank = .1; let sw = 0, last = true; for (let n = 0; n < 300; n++) { go(-.5, 1); if (g.sprayOn !== last) sw++; last = g.sprayOn; } if (sw) out.push('stutter ' + sw); Input.clear(); return out.join(', '); });
+  g.tank = .1; let sw = 0, last = true; for (let n = 0; n < 300; n++) { go(-.5, 1); if (g.sprayOn !== last) sw++; last = g.sprayOn; } if (sw > 1 || g.sprayOn) out.push('stutter ' + sw); Input.clear(); return out.join(', '); });
 if (jet) { bad++; console.log('FAIL nozzle:', jet); } else console.log('ok   nozzle follows the cursor, water starts at its tip, no stutter on an empty tank');
 const lead = await first.evaluate(() => { // healthy people follow, but not through smoke or fire and not over a jump; you can tell them to wait
   const o = [], start = id => { Input.clear(); Game.setScene(new Phase3(Training.run(TRAINING.findIndex(t => t.id === id)))); document.getElementById('trGo').click(); return Game.scene; }, run = (g, s, each) => { for (let n = 0; n < s * 60; n++) { if (each) each(); Game.tick(1 / 60); UI.frame(1 / 60); } };

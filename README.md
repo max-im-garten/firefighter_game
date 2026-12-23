@@ -8,16 +8,36 @@ A happy pixel-art game about a volunteer firefighter. You are making pancakes, s
 
 Download the repository and open `index.html` in a browser. There is nothing to install. It works with keyboard and mouse or by touch, and progress is saved in the browser.
 
-| | Keys | Touch | Controller (Xbox names) |
+| | Keys and mouse | Touch | Controller (Xbox names) |
 |---|---|---|---|
-| Move, drive, climb | WASD or arrows | stick | left stick or D-pad |
-| Talk, carry, open, pick up | E | "Do it", or tap the yellow label | Y |
-| Use the tool in your hands and aim | mouse, or F with up/down | touch the picture, or tap the white label | X, or aim with the right stick and hold RT |
-| Water strength of the hose, length of the ladder | mouse wheel or R | "Water" or "Length" button | B |
-| Set something up | move the preview with the mouse, click | drag the preview, let go | move the preview with the right stick, X |
-| Swap tool, jump | Q, Space | buttons | LB / RB, A |
-| Lights, siren, horn | L, K, H | buttons | X, Y, B |
+| Move, drive, climb, crouch | WASD or arrows | stick | left stick or D-pad |
+| Aim, move the preview | mouse (or up / down while the water runs) | finger on the picture | right stick |
+| **World:** people, doors, picking up, connecting a hose | E | "Do it", or tap the yellow label | Y |
+| **Take apart:** take a hose off, pick up what you have set up | hold E | hold "Do it" or the label | hold Y |
+| **Tool:** use what is in your hands | click or F | touch the picture, or tap the white label | X or RT |
+| **Adjust the tool:** water strength, ladder length | mouse wheel or R | "Water" or "Length" | B |
+| Change tool | Q, or 1 / 2 / 3 | "Swap" | LB / RB |
+| Jump | Space | "Jump" | A |
+| Driving: lights, siren, horn | F, E, Space | buttons | X, Y, A |
 | Alarm phone, pause | P, Esc | tap the phone, "II" | View, Menu |
+
+### What each piece of equipment does
+
+| Equipment | Tool button | Adjust | E / Y |
+|---|---|---|---|
+| Hose | water on, water off (by touch: while you touch the picture) | strength | connect an end, hold to take it off |
+| Water cannon | set up, then aim | | aim again, connect a hose |
+| Hydrant kit | set up at the outline | | connect a hose |
+| Pump | set up | | connect a hose |
+| Ladder | set up | length | |
+| Smoke fan, jump cushion, traffic cones | set up | | |
+| Axe | swing | | |
+| Chainsaw, foam, CO2, oil binder | hold | | |
+| Rescue spreader | start, then squeeze at the right moment | | |
+| Fire blanket | drop it on the fire | | |
+| First-aid kit | treat the person next to you, or yourself | | |
+| Animal treats | throw one | | catch the animal, or put it on a leash |
+| Breathing set, hazmat suit, thermal camera | work by themselves | | put on and take off at the sheet |
 
 In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Small pictures on the menu buttons show this while you use a controller, and disappear when you use the keyboard or mouse. Button names in all texts follow the controller (Xbox, PlayStation, Nintendo). The options show which buttons arrive, to test a controller. Browsers show a controller to the page only after you press a button on it.
 

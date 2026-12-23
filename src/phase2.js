@@ -133,7 +133,7 @@ class Phase2 {
   }
   dirAng(d) { return d * Math.PI / 2; }
   carPos(k) { const D = DIRS[k.d]; return [(k.cx + .5) * CS + D[0] * k.s - D[1] * k.off, (k.cy + .5) * CS + D[1] * k.s + D[0] * k.off]; }
-  enter() { Sound.music('drive'); UI.hud('p2'); UI.banner($t('To the site!'), this.ms.addr, 2); UI.phoneShow(this.ms, this.ms.info.length, false); UI.setTimer(0, this.par); UI.minimap(this); if (this.mi === 0) UI.toast(byDevice($t('Drive with WASD or arrows. L = blue lights, K = siren, H = horn.'), $t('Drag the stick in the direction you want to drive. Turn on lights and siren!'), $t('Drive with the left stick. {lights}: lights, {siren}: siren, {horn}: horn.', KEYS[Pad.kind])), 6); }
+  enter() { Sound.music('drive'); UI.hud('p2'); UI.banner($t('To the site!'), this.ms.addr, 2); UI.phoneShow(this.ms, this.ms.info.length, false); UI.setTimer(0, this.par); UI.minimap(this); if (this.mi === 0) UI.toast(byDevice($t('Drive with WASD or arrows. F = blue lights, E = siren, Space = horn.'), $t('Drag the stick in the direction you want to drive. Turn on lights and siren!'), $t('Drive with the left stick. {lights}: lights, {siren}: siren, {horn}: horn.', KEYS[Pad.kind])), 6); }
   exit() { Sound.stopLoops(); UI.prompt(null); UI.minimap(null); }
 
   surface(x, y) { // 0 blocked, 1 road, 2 kerb, 3 grass
@@ -149,7 +149,7 @@ class Phase2 {
   }
   update(dt) {
     if (this.done) return; this.t += dt; const t = this.tr; UI.setTimer(this.t, this.par);
-    if (Input.pressed('lights')) { t.lights = !t.lights; Sound.play('click'); } if (Input.pressed('siren')) { t.siren = !t.siren; if (t.siren) t.lights = true; Sound.play('click'); } if (Input.pressed('horn') || Input.pressed('jump')) { t.horn = .7; Sound.play('horn'); } t.horn -= dt; UI.siren(t);
+    if (Input.pressed('lights')) { t.lights = !t.lights; Sound.play('click'); } if (Input.pressed('siren')) { t.siren = !t.siren; if (t.siren) t.lights = true; Sound.play('click'); } if (Input.pressed('horn')) { t.horn = .7; Sound.play('horn'); } t.horn -= dt; UI.siren(t);
     // steering: point where you want to go
     const ax = Input.axis(), mag = Math.hypot(ax.x, ax.y), sf = this.surface(t.x, t.y); let vm = this.vmax; if (sf === 3) vm *= .5; else if (sf === 2) vm *= .75; if (sf === 3) this.offRoad += dt;
     if (mag > .25) {

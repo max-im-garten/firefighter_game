@@ -148,7 +148,7 @@ class Phase1 {
   }
   interact(dt) {
     const p = this.p, m = this.map; if (!this.alarm) { UI.prompt(null); return; }
-    if (this.stuck > 0) { UI.prompt(Input.touch ? m.stuck : $t('{what} (tap repeatedly)', { what: m.stuck }), 1 - this.stuck); if (Input.pressed('use') || Input.pressed('jump')) { this.stuck -= .26; Sound.play('step'); Game.bump(1); } this.stuck -= dt * .12; if (this.stuck <= 0) { Sound.play('ok'); } return; }
+    if (this.stuck > 0) { UI.prompt(Input.touch ? m.stuck : $t('{what} (tap repeatedly)', { what: m.stuck }), 1 - this.stuck); if (Input.pressed('use')) { this.stuck -= .26; Sound.play('step'); Game.bump(1); } this.stuck -= dt * .12; if (this.stuck <= 0) { Sound.play('ok'); } return; }
     if (this.busy) {
       const b = this.busy; b.t += dt; UI.prompt(b.label, b.t / b.time);
       if (b.climb) { const k = clamp(b.t / b.time, 0, 1); p.x = lerp(b.fx, b.ex, k); p.y = lerp(b.fy, b.ey, k) - Math.sin(k * Math.PI) * 9; p.vx = p.vy = 0; }
@@ -156,7 +156,7 @@ class Phase1 {
     }
     if (this.loadOpen) { UI.prompt(null); if (Input.pressed('use')) this.depart(); return; }
     const a = this.findAct(); this.lookAt(a, dt); if (!a) { UI.prompt(null); return; }
-    const go = Input.pressed('use') || Input.pressed('jump'); let label = '', act = null, info = false;
+    const go = Input.pressed('use'); let label = '', act = null, info = false;
     const start = (time, fn, l) => { this.busy = { t: 0, time, fn, label: l || label }; Sound.play('click'); };
     if (a.type === 'gear') {
       const g = GEAR[a.k], late = a.k === 'T' && p.gear.O; label = $t(late ? 'Put on {gear:low} (boots off first!)' : 'Put on {gear:low}', { gear: g.name });

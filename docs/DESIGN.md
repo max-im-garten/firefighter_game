@@ -49,7 +49,9 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Thermal camera.** `drawHeat` draws an infrared picture over the scene: flames, embers, hot air, people and animals (`Heat` recolours their figures). The smoke itself stays as thick as it is.
 
-**Hoses.** A hose has two ends (`hoseActs` in `phase3.js`). It comes off the sheet rolled up and without water. E at the truck, a hydrant, a pump or the water cannon connects one end. With the loose end you can spray, or connect it to another device: then it stays there (`g.lines`) and you can fetch another hose, the truck has three. `supply(device)` says what comes out: the tank or endless water. A hydrant or pump connected to the truck keeps its tank full. In code and tests: `g.hoseFrom = g.truckDev`.
+**Controls.** Every button has one meaning: E is for the world, F or a click for the tool, R to adjust it. The controller has the same three (Y, X or RT, B), and driving uses the same keys. Taking something apart needs a longer press: `add(..., hold = true)` in `interact`. The hose is a switch (`g.hoseOn`), by touch it runs while the finger is on the picture.
+
+**Hoses.** A hose has two ends (`hoseActs` in `phase3.js`). It comes off the sheet rolled up and without water. E at the truck, a hydrant, a pump or the water cannon connects one end. With the loose end you can spray, or connect it to another device: then it stays there (`g.lines`) and you can fetch another hose, the truck has three. `supply(device)` says what comes out: the tank or endless water. A hydrant or pump connected to the truck keeps its tank full. The port of the truck is at its back. `drawPorts` shows blue arrows where the end in your hands fits, and a sign at the edge if that place is out of the picture. In code and tests: `g.hoseFrom = g.truckDev`.
 
 **Water cannon.** You aim it by hand, right after setting it up and again whenever you like (E at the cannon). It never turns by itself, and it only sprays while a hose brings water.
 

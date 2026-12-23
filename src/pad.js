@@ -2,20 +2,20 @@
 /* Controller. It triggers the same actions as the keyboard, moves through the menus and changes the button names in all texts.
    Buttons go by their place on the standard layout: 0 bottom, 1 right, 2 left, 3 top, 4/5 shoulder, 6/7 trigger, 8 view, 9 start, 12-15 D-pad. */
 const KEYS = {
-  keyboard: { use: 'E', fire: 'F', swap: 'Q', flow: 'R', lights: 'L', siren: 'K', horn: 'H' },
-  xbox: { use: 'Y', fire: 'X', flow: 'B', jump: 'A', swap: 'RB', back: 'LB', trigger: 'RT', lights: 'X', siren: 'Y', horn: 'B' },
-  playstation: { use: '△', fire: '□', flow: '○', jump: '✕', swap: 'R1', back: 'L1', trigger: 'R2', lights: '□', siren: '△', horn: '○' },
-  nintendo: { use: 'X', fire: 'Y', flow: 'A', jump: 'B', swap: 'R', back: 'L', trigger: 'ZR', lights: 'Y', siren: 'X', horn: 'A' },
+  keyboard: { use: 'E', fire: 'F', swap: 'Q', flow: 'R', lights: 'F', siren: 'E' },
+  xbox: { use: 'Y', fire: 'X', flow: 'B', jump: 'A', swap: 'RB', back: 'LB', trigger: 'RT', lights: 'X', siren: 'Y', horn: 'A' },
+  playstation: { use: '△', fire: '□', flow: '○', jump: '✕', swap: 'R1', back: 'L1', trigger: 'R2', lights: '□', siren: '△', horn: '✕' },
+  nintendo: { use: 'X', fire: 'Y', flow: 'A', jump: 'B', swap: 'R', back: 'L', trigger: 'ZR', lights: 'Y', siren: 'X', horn: 'B' },
 };
 const PADMAP = {
   site: { 0: 'jump', 1: 'flow', 2: 'fire', 3: 'use', 4: 'swapBack', 5: 'swap', 7: 'fire', 12: 'up', 13: 'down', 14: 'left', 15: 'right' },
-  drive: { 0: 'horn', 1: 'horn', 2: 'lights', 3: 'siren', 12: 'up', 13: 'down', 14: 'left', 15: 'right' },
+  drive: { 0: 'horn', 2: 'lights', 3: 'siren', 12: 'up', 13: 'down', 14: 'left', 15: 'right' },
 };
 /* name of the key or button for an action, on the device in use */
-const key = a => KEYS[Pad.on ? Pad.kind : 'keyboard'][a] || '';
+const key = a => a === 'horn' && !Pad.on ? $t('Space') : KEYS[Pad.on ? Pad.kind : 'keyboard'][a] || '';
 /* button names by place, and the place of each action: for the small button pictures */
 const BTN = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'], playstation: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2'], nintendo: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR'] };
-const PLACEOF = { jump: 0, flow: 1, fire: 2, use: 3, back: 4, swap: 5, trigger: 7, lights: 2, siren: 3, horn: 1 };
+const PLACEOF = { jump: 0, flow: 1, fire: 2, use: 3, back: 4, swap: 5, trigger: 7, lights: 2, siren: 3, horn: 0 };
 const btnPic = (i, cls = '') => `<kbd class="pb b${i} ${cls}">${BTN[Pad.kind][i]}</kbd>`;
 const keyPic = (a, cls = '') => Pad.on && a in PLACEOF ? btnPic(PLACEOF[a], cls) : `<kbd class="${cls}">${key(a)}</kbd>`;
 /* one of three texts: keyboard and mouse, touch, controller */

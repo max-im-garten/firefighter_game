@@ -31,9 +31,10 @@ const rnd = new RNG(20240501);              // cosmetic randomness
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'fire', KeyQ: 'swap', KeyR: 'flow', KeyG: 'drop',
-  KeyL: 'lights', KeyK: 'siren', KeyH: 'horn', KeyP: 'phone', Escape: 'pause',
+  KeyE: 'use', Enter: 'use', Space: 'jump', KeyF: 'fire', KeyQ: 'swap', KeyR: 'flow', Digit1: 'slot1', Digit2: 'slot2', Digit3: 'slot3', Numpad1: 'slot1', Numpad2: 'slot2', Numpad3: 'slot3',
+  KeyP: 'phone', Escape: 'pause',
 };
+const DRIVEMAP = { KeyF: 'lights', KeyE: 'siren', Space: 'horn', Enter: null, KeyQ: null, KeyR: null }; // the same keys at the wheel
 const Input = {
   held: {}, hit: {}, stick: { x: 0, y: 0 }, mouse: { x: 0, y: 0, down: false, moved: false, live: false }, touch: false,
   aimTouch: false, wheel: 0,
