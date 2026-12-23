@@ -59,7 +59,7 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Traffic.** `traffic()` sends cars from the right. A hit takes a third of the health from you and the person with you (`carHit`). With cones the cars queue up behind them.
 
-**Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts.
+**Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts. `keyPic(action)` draws the button. `Pad.read` puts the raw order of some browsers right. A button counts only after it was seen up, so a stuck button or a second device does nothing. The left stick only moves, the right stick only aims.
 
 ## Code
 

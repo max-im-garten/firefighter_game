@@ -19,7 +19,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | Lights, siren, horn | L, K, H | buttons | X, Y, B |
 | Alarm phone, pause | P, Esc | tap the phone, "II" | View, Menu |
 
-In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Button names in all texts follow the controller (Xbox, PlayStation, Nintendo). Browsers show a controller to the page only after you press a button on it.
+In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Small pictures on the menu buttons show this while you use a controller, and disappear when you use the keyboard or mouse. Button names in all texts follow the controller (Xbox, PlayStation, Nintendo). The options show which buttons arrive, to test a controller. Browsers show a controller to the page only after you press a button on it.
 
 **Relaxed mode** in the options makes fires slower and damage smaller.
 
