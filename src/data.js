@@ -5,13 +5,13 @@
 /* size = slots on the truck. from = first mission (1-based) where the item is in the depot */
 const ITEMS = {
   ladder:   { name: 'Ladder', size: 2, from: 1, desc: 'Four parts that plug together. Reach upper windows, roofs and branches.' },
-  hose:     { name: 'Hose', size: 1, from: 1, desc: 'Water from the truck tank. Never on burning grease or live power!' },
+  hose:     { name: 'Hose', size: 1, from: 1, desc: 'Connect one end to the truck, a hydrant or a pump. Never on burning grease or live power!' },
   treats:   { name: 'Animal treats', size: 1, from: 1, desc: 'Throw one down. While an animal eats, you can catch it. 5 pieces.' },
   axe:      { name: 'Axe', size: 1, from: 1, desc: 'Opens locked doors and windows, chops debris.' },
   medkit:   { name: 'First-aid kit', size: 1, from: 1, desc: 'Treat injured people – and yourself. 3 uses.' },
   blanket:  { name: 'Fire blanket', size: 1, from: 2, desc: 'Smothers one small fire at once. Great on pans. 2 uses.' },
   foam:     { name: 'Foam extinguisher', size: 1, from: 2, desc: 'Works on grease, fuel and chemicals. Small tank.' },
-  hydrant:  { name: 'Hydrant kit', size: 1, from: 2, desc: 'Set up a hydrant: the hose never runs dry.' },
+  hydrant:  { name: 'Hydrant kit', size: 1, from: 2, desc: 'Set up a hydrant and connect a hose: the water never runs out.' },
   cones:    { name: 'Traffic cones', size: 1, from: 3, desc: 'Secure a road so nobody drives into the scene.' },
   spreader: { name: 'Rescue spreader', size: 2, from: 3, desc: 'The "jaws of life": opens wrecked cars and jammed shutters.' },
   absorb:   { name: 'Oil binder', size: 1, from: 3, desc: 'Sprinkle it on spilled fuel or chemicals. When the grains turn dark, the spill is soaked up.' },
@@ -23,7 +23,7 @@ const ITEMS = {
   cushion:  { name: 'Jump cushion', size: 2, from: 7, desc: 'People can jump from a window onto it.' },
   hazmat:   { name: 'Hazmat suit', size: 1, from: 8, desc: 'Protects against chemicals and fumes. A bit slow.' },
   thermal:  { name: 'Thermal camera', size: 1, from: 9, desc: 'See people, animals and heat through smoke.' },
-  monitor:  { name: 'Water cannon', size: 2, from: 10, desc: 'Put it down, aim it, and it keeps spraying on its own.' },
+  monitor:  { name: 'Water cannon', size: 2, from: 10, desc: 'Put it down, aim it and connect a hose. It keeps spraying on its own.' },
 };
 const GEAR = {
   T: { name: 'Turnout trousers', icon: 'trousers', time: 1.5 }, O: { name: 'Boots', icon: 'boots', time: .9 },

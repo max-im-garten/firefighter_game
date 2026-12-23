@@ -49,6 +49,10 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Thermal camera.** `drawHeat` draws an infrared picture over the scene: flames, embers, hot air, people and animals (`Heat` recolours their figures). The smoke itself stays as thick as it is.
 
+**Hoses.** A hose has two ends (`hoseActs` in `phase3.js`). It comes off the sheet rolled up and without water. E at the truck, a hydrant, a pump or the water cannon connects one end. With the loose end you can spray, or connect it to another device: then it stays there (`g.lines`) and you can fetch another hose, the truck has three. `supply(device)` says what comes out: the tank or endless water. A hydrant or pump connected to the truck keeps its tank full. In code and tests: `g.hoseFrom = g.truckDev`.
+
+**Water cannon.** You aim it by hand, right after setting it up and again whenever you like (E at the cannon). It never turns by itself, and it only sprays while a hose brings water.
+
 **Wrong tool first.** In the training levels for axe, foam, CO2 and hydrant you start without the right tool. After you have seen why it is needed, `g.bring(id, text)` puts it on the sheet and Theo explains.
 
 **Animals.** `panicAI` runs away, always faster than the player; crouching you can sneak up. A thrown treat lies on the ground (`updateTreats`), animals on the same level come and eat, and only then (or when they stand still) you can catch them. Small ones are carried, goats, pigs and dogs walk on a leash (training only so far).
