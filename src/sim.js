@@ -39,8 +39,9 @@ const BLOCK = new Uint8Array(MATS.map(m => m.block ? 1 : 0)), FLAM = new Uint8Ar
 
 /* Putting out fires with water. soak: how much one drop wets a burning cell (smaller = takes longer), shrink: how much it shrinks the flame,
    dry: how fast burning cells dry again, keep: how wet a cell is once it is out,
-   flare: how fast flames dry their neighbours, so how soon a half-finished fire is back */
-const WATER = { soak: .01, shrink: .0112, dry: .03, keep: .9, flare: .1 };
+   flare: how fast flames dry their neighbours, so how soon a half-finished fire is back,
+   again, relight: extra drying and chance to catch (per second) for what burnt before and got no water for `calm` ticks: a fire that is back spreads */
+const WATER = { soak: .01, shrink: .0112, dry: .03, keep: .9, flare: .1, again: .16, calm: 60, relight: .7 };
 /* Embers: where water puts out a flame, some cells keep glowing. chance: how many, dry: how fast they dry their cell, light: how soon a dry one
    flares up again and dries its neighbours (per second), cool: what one drop of water takes away, fade: they die by themselves very slowly,
    deep: how many are really stubborn: they glow brighter and need deepT more seconds of water, whatever its strength */
@@ -49,7 +50,7 @@ const EMBER = { chance: .85, dry: .09, light: .7, cool: .0045, fade: .008, deep:
 class Sim {
   constructor(w, h) {
     this.w = w; this.h = h; const n = w * h; this.mat = new Uint8Array(n); this.fuel = new Float32Array(n); this.temp = new Float32Array(n).fill(20); this.wet = new Float32Array(n);
-    this.foam = new Float32Array(n); this.smoke = new Float32Array(n); this.water = new Float32Array(n); this.burn = new Float32Array(n); this.glow = new Float32Array(n); this.deep = new Float32Array(n); this.hit = new Int32Array(n).fill(-99); this.glowing = 0; this.inside = new Uint8Array(n); this.soot = new Float32Array(n); this.tox = new Float32Array(n);
+    this.foam = new Float32Array(n); this.smoke = new Float32Array(n); this.water = new Float32Array(n); this.burn = new Float32Array(n); this.glow = new Float32Array(n); this.deep = new Float32Array(n); this.hit = new Int32Array(n); this.was = new Uint8Array(n).fill(-99); this.glowing = 0; this.inside = new Uint8Array(n); this.soot = new Float32Array(n); this.tox = new Float32Array(n);
     this.wind = 0; this.spread = 1; this.tick = 0; this.burning = 0; this.dirty = new Set(); this.events = []; this.fans = []; this.value0 = 0; this.value = 0; this.nature = false; this.drain = .25;
   }
   i(x, y) { return y * this.w + x; }
@@ -71,10 +72,12 @@ class Sim {
       const i = y * w + x, m = mat[i];
       if (burn[i] > 0) {
         const D = MATS[m]; if (!FLAM[m] || fuel[i] <= 0) { burn[i] = 0; continue; }
-        if (wet[i] > .45 || foam[i] > .4 || water[i] > .5) { burn[i] = 0; if (wet[i] > .45) { wet[i] = Math.max(wet[i], WATER.keep); if (COAL[m] && foam[i] < .1 && water[i] < .5 && Math.random() < EMBER.chance) { glow[i] = .6 + Math.random() * .4; this.deep[i] = Math.random() < EMBER.deep ? EMBER.deepT : 0; } } temp[i] = Math.min(temp[i], 90); this.events.push(1, x, y); continue; }
+        if (wet[i] > .45 || foam[i] > .4 || water[i] > .5) { burn[i] = 0; if (wet[i] > .45) { this.was[i] = 1; wet[i] = Math.max(wet[i], WATER.keep); if (COAL[m] && foam[i] < .1 && water[i] < .5 && Math.random() < EMBER.chance) { glow[i] = .6 + Math.random() * .4; this.deep[i] = Math.random() < EMBER.deep ? EMBER.deepT : 0; } } temp[i] = Math.min(temp[i], 90); this.events.push(1, x, y); continue; }
         count++; let sm = 0; if (y > 0) sm = smoke[i - w]; if (!BLOCK[m]) sm = Math.max(sm, smoke[i]); const o2 = 1 - .72 * Math.min(1, sm);
         burn[i] = Math.min(1, burn[i] + dt * .45 * o2 * sp); const q = burn[i] * o2; temp[i] = 420 + 200 * burn[i]; fuel[i] -= dt * (.35 + .65 * q); wet[i] = Math.max(0, wet[i] - dt * WATER.dry);
-        for (const k of [i - 1, i + 1, i - w, i + w]) if (k >= 0 && k < n && FLAM[mat[k]] && burn[k] <= 0 && wet[k] > 0) wet[k] = Math.max(0, wet[k] - dt * WATER.flare * burn[i]); // flames dry what is next to them
+        for (const k of [i - 1, i + 1, i - w, i + w]) if (k >= 0 && k < n && FLAM[mat[k]] && burn[k] <= 0) { // flames dry what is next to them
+          const back = this.was[k] && this.tick - this.hit[k] > WATER.calm; // burnt before and no water lately: catches again easily, so a fire that is back spreads
+          if (wet[k] > 0) wet[k] = Math.max(0, wet[k] - dt * (WATER.flare + (back ? WATER.again : 0)) * burn[i]); if (back && wet[k] < .2 && foam[k] < .15 && fuel[k] > 0 && Math.random() < dt * WATER.relight * burn[i]) { burn[k] = .2; temp[k] = 450; glow[k] = 0; } }
         const H = D.heat * q * dt * 1.35 * sp;
         const push = !inside[i] && this.wind && Math.random() < Math.abs(this.wind) ? sign(this.wind) : 0;
         for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy >= -up; dy--) { // heat rises, but solid cells shield what is behind them
@@ -153,7 +156,7 @@ class Sim {
     if (kind === 'water') { const q = this.runOn(x, y); if (q) { [x, y] = q; if (this.mat[this.i(x, y)] === M.grease || this.mat[this.i(x, y)] === M.chem) return 0; } }
     let hit = 0; const r = kind === 'co2' ? 2 : 1; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
       if (!this.ok(x + i, y + j)) continue; const k = this.i(x + i, y + j), m = this.mat[k], f = i || j ? .55 : 1; if (this.temp[k] > 150) hit = Math.max(hit, this.temp[k]);
-      if (kind === 'water') { if (m === M.grease && this.burn[k] > 0) { this.events.push(4, x, y); return 999; } if (m === M.chem) { this.events.push(5, x, y); return 998; } if (this.glow[k] > 0) { this.hit[k] = this.tick; this.glow[k] = Math.max(.001, this.glow[k] - EMBER.cool * power * f); this.wet[k] = Math.min(1, this.wet[k] + .01 * f); } else if (this.burn[k] > 0) { this.burn[k] = Math.max(.08, this.burn[k] - WATER.shrink * power * f); this.wet[k] = Math.min(1, this.wet[k] + WATER.soak * power * f); } /* a burning cell shrinks first and needs a steady jet */ else { this.temp[k] = Math.max(20, this.temp[k] - 60 * power * f); this.wet[k] = Math.min(1, this.wet[k] + .15 * power * f); } if (m === M.oil && this.burn[k] > 0) { this.wet[k] = Math.min(this.wet[k], .3); } }
+      if (kind === 'water') { this.hit[k] = this.tick; if (m === M.grease && this.burn[k] > 0) { this.events.push(4, x, y); return 999; } if (m === M.chem) { this.events.push(5, x, y); return 998; } if (this.glow[k] > 0) { this.glow[k] = Math.max(.001, this.glow[k] - EMBER.cool * power * f); this.wet[k] = Math.min(1, this.wet[k] + .01 * f); } else if (this.burn[k] > 0) { this.burn[k] = Math.max(.08, this.burn[k] - WATER.shrink * power * f); this.wet[k] = Math.min(1, this.wet[k] + WATER.soak * power * f); } /* a burning cell shrinks first and needs a steady jet */ else { this.temp[k] = Math.max(20, this.temp[k] - 60 * power * f); this.wet[k] = Math.min(1, this.wet[k] + .15 * power * f); } if (m === M.oil && this.burn[k] > 0) { this.wet[k] = Math.min(this.wet[k], .3); } }
       else if (kind === 'foam') { if (this.glow[k] > 0) this.glow[k] = Math.max(.001, this.glow[k] - .1 * f); this.temp[k] = Math.max(20, this.temp[k] - 60 * f); this.foam[k] = Math.min(1, this.foam[k] + .3 * f); }
       else if (kind === 'co2') { if (this.glow[k] > 0) this.glow[k] = Math.max(.001, this.glow[k] - .06 * f); this.temp[k] = Math.max(20, this.temp[k] - 85 * f); if (this.burn[k] > 0) { this.burn[k] -= .2 * f; if (this.burn[k] <= 0) this.burn[k] = 0; } }
       if (kind !== 'co2' && this.smoke[k] > 0) this.smoke[k] *= .9;

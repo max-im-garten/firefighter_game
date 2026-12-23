@@ -246,6 +246,7 @@ const ICONS = {
   scba: 'amber 5 3 6 11;yellow 6 4 1 8;slate 6 1 4 2;dark 4 6 8 1;dark 4 11 8 1;dark 2 9 3 5;cyan 2 10 2 2',
   cushion: 'flame 1 8 14 6;amber 1 8 14 2;yellow 2 9 4 1;rust 1 13 14 1;white 6 10 4 1;white 7 9 2 3;slate 14 10 2 3',
   absorb: 'sand 4 4 9 11;white 5 5 2 8;brown 4 2 9 2;green 7 8 4 3;tan 2 14 13 1;tan 1 15 14 1',
+  evac: 'amber 0 10 16 1;white 2 6 10 4;skin 12 5 3 4;dbrown 13 4 2 2;red 5 6 2 4;dark 2 11 1 4;dark 13 11 1 4',
   medkit: 'white 2 5 12 9;silver 2 12 12 2;red 7 6 2 6;red 5 8 6 2;dark 6 3 4 2',
   treats: 'amber 4 3 8 11;yellow 5 4 2 8;red 4 3 8 2;flame 6 8 4 3;flame 10 7 2 5;black 7 9 1 1',
   hazmat: 'yellow 4 2 8 13;amber 4 13 8 2;dark 5 4 6 4;cyan 6 5 4 1;yellow 2 8 2 5;yellow 12 8 2 5;slate 5 15 2 1;slate 9 15 2 1',

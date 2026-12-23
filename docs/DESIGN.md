@@ -16,9 +16,11 @@
 
 **Embers.** Where water puts out a flame, wood and hay often keep glowing. Embers dry the wood and light it again after a few seconds. More water cools them until they are dark, and only then does a fire count as out. Foam and the blanket smother them completely. About one ember in twelve is a deep one: it glows brighter and needs 5 more seconds of water, whatever the strength.
 
-Keep both when tuning `WATER` and `EMBER` (`src/sim.js`).
+A flame that is back spreads over everything that burnt before and gets no water (`WATER.again`, `relight`). Keep all of this when tuning `WATER` and `EMBER` (`src/sim.js`).
 
 **The ladder has four parts.** Each length (`LADDER` in `src/data.js`) is fixed: too short does not reach, too long hits what is above. Mouse wheel, R or "Length" change it, like the strength of the jet.
+
+**Healthy people walk, injured people are carried.** Talk to somebody and they take the way you took, also over stairs and ladders. They refuse smoke, fire, deep water and jumps, and say why (`follow`, `danger` in `src/phase3.js`). Only the training levels use this so far (`S.follow = true`); the missions still carry everybody.
 
 **The right tool is worth the walk.** A locked door takes five swings with the axe (F, not E) or 30 seconds by hand (`DOOR_HITS`, `DOOR_FORCE` in `src/phase3.js`).
 

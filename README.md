@@ -13,7 +13,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | Move, drive, climb | WASD or arrows | stick |
 | Do something | E | "Do it", or tap the yellow label |
 | Use tool and aim | mouse, or F with up/down | touch the picture |
-| Water strength of the hose | mouse wheel or R | "Water" button |
+| Water strength of the hose, length of the ladder | mouse wheel or R | "Water" or "Length" button |
 | Set something up | move the preview with the mouse, click | drag the preview, let go |
 | Swap tool, jump | Q, Space | buttons |
 | Lights, siren, horn | L, K, H | buttons |
