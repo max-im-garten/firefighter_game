@@ -2,7 +2,7 @@
 
 A happy pixel-art game about a volunteer firefighter. You are making pancakes, sleeping or sitting in the cinema. Then the alarm goes off.
 
-![Four art styles, three phases](docs/mockups/overview.png)
+![The title screen: Grandma cheers the firefighter on](docs/title.png)
 
 ## Play
 
@@ -48,7 +48,7 @@ In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Sma
 - [Story draft](docs/STORY.md)
 - [Upgrades and perks draft](docs/UPGRADES.md)
 - [How the game works, code and tests](docs/DESIGN.md)
-- Art styles: [overview picture](docs/mockups/overview.png) and [characters](docs/mockups/cast.png), or open `docs/mockups/index.html`
+- Early mockups in four art styles: [overview picture](docs/mockups/overview.png). The game uses the first one, Sunny Storybook
 
 ## Credits
 

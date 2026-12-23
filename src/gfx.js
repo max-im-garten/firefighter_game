@@ -344,37 +344,6 @@ function drawLighting(c, ambient, lights) {
   l.globalAlpha = 1; c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = false; c.drawImage(lightCv, 0, 0, w * S, h * S); c.restore();
 }
 
-/* ---------- art styles: whole-picture palette remaps, selectable in Options ---------- */
+/* ---------- helpers for smoke, foam and the thermal camera ---------- */
 const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const STYLES = [
-  { id: 'storybook', name: 'Sunny Storybook', note: 'Warm and bright, 32 colours. The default.' },
-  { id: 'ember', name: 'Ember Dusk', note: 'Cool blue shadows and glowing orange fire. More dramatic.', dither: 18,
-    pal: ['#0d1025', '#1b1f47', '#2b2f6b', '#3f4a8c', '#5b6fb0', '#86a0cf', '#c3d3e8', '#fff4d8', '#3b1b3f', '#6b2346', '#a8323f', '#e2512d', '#ff8a2a', '#ffc44d', '#ffe99a', '#2b5560', '#3f8a7a', '#8a6a7f', '#c79a90'] },
-  { id: 'toybox', name: 'Toybox Pop', note: 'Few, very saturated colours, like plastic toys.', dither: 0,
-    pal: ['#1d1a3a', '#ffffff', '#ff3b3b', '#ff8a1f', '#ffd52e', '#2fc75b', '#16803f', '#1f9bff', '#1b4fc4', '#8fe3ff', '#ff8fc0', '#8b3fc9', '#ffdcae', '#b06a3b', '#6b3a2a', '#9aa7c7', '#56608a', '#d4dcf0', '#5e2140', '#2d2c6e', '#12523f', '#3f2f5c', '#8a2233'] },
-  { id: 'pager', name: 'Pocket Pager', note: 'Five shades like an old handheld – fire stays orange.', dither: 34,
-    pal: ['#1a2b26', '#35564a', '#5f8a63', '#9cc07a', '#dcebb0', '#e8622c'] },
-];
-const styleLUT = {};
-function buildLUT(st) {
-  const p = st.pal.map(hexRGB), lut = new Uint8Array(32768 * 3), mono = st.id === 'pager';
-  for (let i = 0; i < 32768; i++) {
-    const r = (i >> 10 & 31) * 8.226, g = (i >> 5 & 31) * 8.226, b = (i & 31) * 8.226; let best = 0, bd = 1e9;
-    if (mono) {
-      const l = .35 * r + .5 * g + .15 * b; if (r > 170 && b < 90 && r - b > 120) best = 5; else best = l < 38 ? 0 : l < 88 ? 1 : l < 138 ? 2 : l < 196 ? 3 : 4;
-    } else for (let k = 0; k < p.length; k++) { const dr = r - p[k][0], dg = g - p[k][1], db = b - p[k][2], rm = (r + p[k][0]) / 2, d = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db; if (d < bd) { bd = d; best = k; } }
-    lut[i * 3] = p[best][0]; lut[i * 3 + 1] = p[best][1]; lut[i * 3 + 2] = p[best][2];
-  }
-  return lut;
-}
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v - 7.5) / 16);
-function applyStyle(c, idx = Save.data ? Save.data.opt.style : 0) {
-  const st = STYLES[idx] || STYLES[0]; if (!st.pal) return;
-  const lut = styleLUT[st.id] || (styleLUT[st.id] = buildLUT(st)), w = c.canvas.width, h = c.canvas.height, im = c.getImageData(0, 0, w, h), d = im.data;
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-    const o = BAYER[(y & 3) * 4 + (x & 3)] * st.dither; let r = d[i] + o, g = d[i + 1] + o, b = d[i + 2] + o;
-    r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
-    const k = ((r >> 3) << 10 | (g >> 3) << 5 | b >> 3) * 3; d[i] = lut[k]; d[i + 1] = lut[k + 1]; d[i + 2] = lut[k + 2];
-  }
-  c.putImageData(im, 0, 0);
-}

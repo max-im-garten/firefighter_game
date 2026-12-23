@@ -61,7 +61,7 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Traffic.** `traffic()` sends cars from the right. A hit takes a third of the health from you and the person with you (`carHit`). With cones the cars queue up behind them.
 
-**Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts. `keyPic(action)` draws the button. `Pad.read` puts the raw order of some browsers right. A button counts only after it was seen up, so a stuck button or a second device does nothing. The left stick only moves, the right stick only aims.
+**Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts. `keyPic(action)` draws the button. `Pad.auto` puts the raw order of some browsers right: it finds sticks and triggers by where they rest. Options has "Set up the controller" (`Pad.setup`), which asks for each button and saves the answers per device in `opt.pads`. A button counts only after it was seen up, so a stuck button or a second device does nothing. The left stick only moves, the right stick only aims.
 
 ## Code
 
@@ -97,4 +97,4 @@ node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving
 ```
 
-`node tools/build.mjs` packs everything into `dist/drop-everything.html`. `node tools/mockups.mjs` renders the art style pictures again.
+`node tools/build.mjs` packs everything into `dist/drop-everything.html`.

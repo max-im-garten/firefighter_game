@@ -142,4 +142,4 @@ const missionItems = idx => Object.keys(ITEMS).filter(k => ITEMS[k].from <= idx 
 
 /* texts in these tables that get translated, see lang.js */
 Lang.data.push([ITEMS, 'name', 'desc'], [GEAR, 'name'], [UPGRADES, 'group', 'name', 'fx'], [PERKS, 'name', 'desc'], [[{ list: RANKS }, { list: INTRO }, { list: NAMES }], 'list'], [SOAKED, 'water', 'soft', 'full', 'foam', 'co2', 'end'], [FLOW, 'name'],
-  [MISSIONS, 'title', 'code', 'addr', 'when', 'calm', 'info', 'after', 'clue'], [STYLES, 'name', 'note']);
+  [MISSIONS, 'title', 'code', 'addr', 'when', 'calm', 'info', 'after', 'clue']);

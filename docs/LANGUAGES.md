@@ -20,7 +20,7 @@ As soon as there is a second language, the options offer the choice. Until the p
 
 ## Rules for the code
 
-- Every text the player can see goes through `$t('...')` with a plain text, never a variable. Constant tables (`data.js`, `TRAINING`, `STYLES`) are listed in `Lang.data` instead and need no `$t`.
+- Every text the player can see goes through `$t('...')` with a plain text, never a variable. Constant tables (`data.js`, `TRAINING`) are listed in `Lang.data` instead and need no `$t`.
 - Never glue sentences together. Write `$t('Hand {who} to {to}', { who, to })`.
 - Never test for words of a text (`text.includes('needs')`), pass a flag.
 - `node tests/lang.mjs` shows every screen in a made-up language and fails when a text cannot be translated or does not fit.

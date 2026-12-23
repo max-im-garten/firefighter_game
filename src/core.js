@@ -59,7 +59,7 @@ const Save = {
   data: null,
   fresh() {
     return { v: 1, look: 0, cookies: 0, funds: 0, stars: {}, best: {}, up: {}, perks: {}, seen: {}, next: 0,
-      opt: { sound: 0.7, music: 0.45, style: 0, shake: true, relaxed: false } };
+      opt: { sound: 0.7, music: 0.45, shake: true, relaxed: false } };
   },
   load() {
     let d = null;
@@ -91,6 +91,5 @@ const Game = {
   render() {
     const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     if (this.scene && this.scene.draw) this.scene.draw(c);
-    if (typeof applyStyle === 'function') applyStyle(c);
   },
 };
