@@ -40,6 +40,7 @@ const Sound = {
       case 'beep': this.tone(310, .16, 'square', .06); break;
       case 'crash': this.noise(.3, 300, .5); this.tone(90, .25, 'square', .2, -40); break;
       case 'glass': for (let i = 0; i < 5; i++) this.tone(1800 + Math.random() * 2400, .09, 'triangle', .09, 0, i * .03); this.noise(.12, 5000, .2); break;
+      case 'thud': this.noise(.12, 260, .4); this.tone(82, .14, 'sine', .3, -34); break;
       case 'chop': this.noise(.08, 600, .35); this.tone(120, .08, 'square', .18, -40); break;
       case 'boom': this.noise(.7, 180, .8, .5, 0, 'lowpass'); this.tone(80, .5, 'sine', .5, -45); break;
       case 'meow': this.tone(620, .16, 'sawtooth', .06, 330); this.tone(930, .26, 'sawtooth', .06, -430, .15); break;

@@ -70,6 +70,7 @@ Trainee (0 stars), Firefighter (4), Senior Firefighter (9), Crew Leader (15), Fi
 ## Ideas not built yet
 
 - **A second volunteer** you can give one order to on site ("hold the hose here").
+- **Door breaker:** force locked doors by hand in less than the usual minute, e.g. 40 and then 25 seconds.
 - **Perk slots:** learn all, but take only three along. More choice, but more menus.
 - **Choices per upgrade:** a big slow tank or a small fast one.
 - **Station decoration** bought with cookies.

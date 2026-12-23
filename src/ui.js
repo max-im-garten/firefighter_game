@@ -6,7 +6,7 @@ const portraitURL = (() => { const m = {}; return (who, mood = 'ok') => { const 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 const UI = {
-  mode: null, promptKey: '', toastT: 0, bannerT: 0, radioT: 0, phoneKey: '', objKey: '',
+  mode: null, promptKey: '', toolPrompt: '', toolAct: 'fire', toastT: 0, bannerT: 0, radioT: 0, phoneKey: '', objKey: '',
   hud(mode) {
     this.mode = mode; const app = $('app'); app.classList.toggle('p2', mode === 'p2'); app.classList.toggle('p3', mode === 'p3'); app.classList.toggle('ingame', !!mode); $('hud').hidden = !mode; $('panel').hidden = true; $('panel').innerHTML = ''; $('panel').className = '';
     for (const id of ['phone', 'obj', 'timer', 'gear', 'map', 'bars', 'tools', 'drive', 'mini', 'radio', 'banner']) $(id).hidden = true; $('toast').className = ''; this.prompt(null); this.toastT = this.bannerT = this.radioT = 0; this.phoneKey = this.objKey = this.barKey = this.toolKey = this.gearKey = '';
@@ -24,8 +24,10 @@ const UI = {
   toast(s, t = 2) { const e = $('toast'); e.textContent = s; e.className = 'on'; this.toastT = t; },
   banner(a, b, t = 2, alarm = false) { const e = $('banner'); e.hidden = false; e.className = alarm ? 'alarm' : ''; e.innerHTML = '<b></b><span></span>'; e.children[0].textContent = a; e.children[1].textContent = b; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; this.bannerT = t; },
   radio(who, s, t = 4) { const e = $('radio'); e.hidden = false; e.className = 'px'; e.innerHTML = `<img src="${portraitURL(who)}" alt=""><div><b>${NAMES[who]}</b><span></span></div>`; e.querySelector('span').textContent = s; this.radioT = t; Sound.play('msg'); },
-  prompt(s, prog = null, info = false, noKey = false) {
-    const e = $('prompt'), key = s ? s + (prog === null) + info + noKey : ''; if (key !== this.promptKey) { this.promptKey = key; e.hidden = !s; e.className = info ? 'info' : ''; if (s) { const d = noKey || info || prog !== null ? '' : '<kbd>E</kbd>'; e.innerHTML = `<i style="width:0"></i><span>${d}</span>`; e.lastChild.append(s); } } if (s && prog !== null) e.firstChild.style.width = clamp(prog, 0, 1) * 100 + '%';
+  /* E is for normal actions, F always uses the tool in your hands. two = { key: 'F' or 'Q', label }: what the tool can do here, in a second label */
+  prompt(s, prog = null, info = false, noKey = false, two = null, letter = 'E') {
+    const f = $('prompt2'), k2 = two ? two.key + two.label : ''; if (k2 !== this.toolPrompt) { this.toolPrompt = k2; f.hidden = !two; if (two) { this.toolAct = two.key === 'Q' ? 'swap' : 'fire'; f.innerHTML = `<kbd>${two.key}</kbd>`; f.append(two.label); } }
+    const e = $('prompt'), key = s ? s + (prog === null) + info + noKey : ''; if (key !== this.promptKey) { this.promptKey = key; e.hidden = !s; e.className = info ? 'info' : ''; if (s) { const d = noKey || info || prog !== null ? '' : `<kbd>${letter}</kbd>`; e.innerHTML = `<i style="width:0"></i><span>${d}</span>`; e.lastChild.append(s); } } if (s && prog !== null) e.firstChild.style.width = clamp(prog, 0, 1) * 100 + '%';
   },
   gear(g) { const k = JSON.stringify(g); if (k === this.gearKey) return; this.gearKey = k; $('gear').innerHTML = Object.keys(GEAR).map(q => `<span class="${g[q] ? 'on' : ''}" title="${GEAR[q].name}">${img(GEAR[q].icon, '')}</span>`).join(''); },
   phoneShow(ms, n, buzz) {
@@ -46,7 +48,7 @@ const UI = {
     const e = $('tools'), n = g.maxHands; let h = ''; for (let i = 0; i < n; i++) { const id = g.hands[i]; const u = id && ['foam', 'co2', 'absorb'].includes(id) ? Math.max(0, Math.round(g.uses[id])) + '%' : id && ['blanket', 'medkit', 'treats'].includes(id) ? 'x' + g.uses[id] : ''; h += id ? `<button data-i="${i}" class="${i === g.cur ? 'cur' : ''}" title="${ITEMS[id].name}">${img(id, '')}${u ? `<small>${u}</small>` : ''}${id === 'hose' || id === 'ladder' ? this.flowBars(g, id) : ''}</button>` : '<button class="empty" tabindex="-1"></button>'; } for (const w of WORN) if (g.worn[w]) h += `<button class="worn" title="${ITEMS[w].name}">${img(w, '')}</button>`; e.innerHTML = h; for (const b of e.querySelectorAll('[data-i]')) b.onpointerdown = ev => { ev.preventDefault(); ev.stopPropagation(); const k = +b.dataset.i; if (k === g.cur && ['hose', 'ladder'].includes(g.hands[k])) { Input.tap('flow'); return; } g.cur = k; Sound.play('click'); this.tools(g); };
     const f = $('btns').querySelector('[data-a=fire]'); if (f) { const id = g.hands[g.cur]; f.innerHTML = id ? img(id, '') : $t('Tool'); const w = $('btns').querySelector('[data-a=flow]'); w.hidden = id !== 'hose' && id !== 'ladder'; w.innerHTML = (id === 'ladder' ? $t('Length') : $t('Water')) + this.flowBars(g, id); }
   },
-  mini(m) { const e = $('mini'); if (!m) { e.hidden = true; return; } e.hidden = false; if (e.dataset.n !== m.n + '|' + m.zone) { e.dataset.n = m.n + '|' + m.zone; e.innerHTML = `${$t('Press when the needle is in the green ({done}/{all})', { done: m.n, all: m.need })}<div><u style="left:${(m.zone - m.w / 2) * 100}%;width:${m.w * 100}%"></u><s></s></div>`; } e.querySelector('s').style.left = m.pos * 100 + '%'; e.style.transform = m.shake > 0 ? `translateX(${Math.sin(m.shake * 60) * 5}px)` : ''; this.prompt($t('Squeeze!')); },
+  mini(m) { const e = $('mini'); if (!m) { e.hidden = true; return; } e.hidden = false; if (e.dataset.n !== m.n + '|' + m.zone) { e.dataset.n = m.n + '|' + m.zone; e.innerHTML = `${$t('Press when the needle is in the green ({done}/{all})', { done: m.n, all: m.need })}<div><u style="left:${(m.zone - m.w / 2) * 100}%;width:${m.w * 100}%"></u><s></s></div>`; } e.querySelector('s').style.left = m.pos * 100 + '%'; e.style.transform = m.shake > 0 ? `translateX(${Math.sin(m.shake * 60) * 5}px)` : ''; this.prompt($t('Squeeze!'), null, false, false, null, 'F'); },
   siren(t) { const k = t.lights + '' + t.siren; if (k === this.driveKey) return; this.driveKey = k; const c = $('drive').children; c[0].classList.toggle('on', t.lights); c[1].classList.toggle('on', t.siren); },
 
   /* minimap: only a rough target area until the navigation upgrade is bought */

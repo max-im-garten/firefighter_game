@@ -22,7 +22,9 @@ A flame that is back spreads over everything that burnt before and gets no water
 
 **Healthy people walk, injured people are carried.** Talk to somebody and they take the way you took, also over stairs and ladders. They refuse smoke, fire, deep water and jumps, and say why (`follow`, `danger` in `src/phase3.js`). Only the training levels use this so far (`S.follow = true`); the missions still carry everybody.
 
-**The right tool is worth the walk.** A locked door takes five swings with the axe (F, not E) or 30 seconds by hand (`DOOR_HITS`, `DOOR_FORCE` in `src/phase3.js`).
+**E acts, F uses the tool.** E is for normal things: talk, carry, doors, picking up. Everything done with a tool is F, the mouse button or a touch on the picture, only with that tool in hand (`toolSpot` in `src/phase3.js`). The yellow label shows E, the white one F, or Q when the right tool is in the other hand.
+
+**The right tool is worth the walk.** A locked door takes five swings with the axe (F, not E) or a whole minute and about a third of your health by hand (`DOOR_HITS`, `DOOR_FORCE`, `DOOR_HURT` in `src/phase3.js`; `forceTime()` is the place for a skill that makes it faster).
 
 **You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
 

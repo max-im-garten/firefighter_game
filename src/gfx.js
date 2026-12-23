@@ -89,7 +89,7 @@ function topDude(look, dir, frame) {
   });
 }
 
-/* side-view person, feet at bottom centre, facing right. pose: idle run0-3 jump climb0-1 crouch crawl0-1 carry0-3 ko sit wave */
+/* side-view person, feet at bottom centre, facing right. pose: idle run0-3 jump climb0-1 crouch crawl0-1 carry0-3 ko sit wave ram kick kneel0-1 */
 function sideDude(look, pose) {
   const low = pose.startsWith('crouch') || pose.startsWith('crawl');
   return sprite('S' + lookKey(look) + pose, 18, 28, c => {
@@ -100,24 +100,30 @@ function sideDude(look, pose) {
     if (pose === 'ko') { R(c, pants, 1, 20, 6, 3); R(c, shoe, 0, 19, 2, 4); R(c, top, 6, 19, 6, 4); R(c, skin, 12, 18, 5, 5); R(c, look.hair, 14, 18, 3, 3); R(c, skin, 7, 22, 4, 1); return; }
     if (sm) { c.translate(3, 7); c.scale(0.7, 0.7); c.imageSmoothingEnabled = false; }
     let bodyY = 9, headY = 2, hx = 6;
-    if (low) { bodyY = 14; headY = 9; hx = 9; }
+    if (low) { bodyY = 14; headY = 9; hx = 9; } if (pose === 'ram') { bodyY = 10; headY = 4; hx = 8; } if (pose === 'kick') hx = 4; const kneel = pose.startsWith('kneel'); if (kneel) { bodyY = 12; headY = 5 + f; hx = 8; }
     const leg = (x, y, h, col) => { R(c, col, x, y, 3, h); R(c, shoe, x, y + h - 2, 4, 2); if (g.T && !hz && h > 4) R(c, GEARC.band, x, y + 2, 3, 1); };
     if (pose.startsWith('run') || pose.startsWith('carry')) {
       const s = [[4, 0, 9, 0], [6, 0, 7, 1], [9, 0, 4, 0], [7, 1, 6, 0]][f]; leg(s[0], 16, 7 - s[1], pants); leg(s[2], 16, 7 - s[3], pants); bodyY -= f % 2;headY -= f % 2;
     } else if (pose === 'jump') { leg(4, 16, 5, pants); leg(9, 15, 5, pants); }
     else if (pose.startsWith('climb')) { leg(6, 16, f ? 7 : 5, pants); leg(9, 16, f ? 5 : 7, pants); }
     else if (low) { R(c, pants, 3, 18, 8, 3); R(c, pants, f ? 4 : 5, 19, 3, 4); R(c, shoe, f ? 1 : 3, 21, 4, 2); R(c, pants, 9, 19, 3, 4); R(c, shoe, 9, 21, 4, 2); }
+    else if (kneel) { R(c, pants, 2, 20, 8, 3); R(c, shoe, 0, 20, 3, 3); R(c, pants, 7, 17, 6, 3); leg(10, 18, 5, pants); }
+    else if (pose === 'ram') { leg(2, 17, 6, pants); R(c, pants, 4, 16, 6, 3); leg(10, 17, 6, pants); }
+    else if (pose === 'kick') { leg(6, 16, 7, pants); R(c, pants, 8, 14, 7, 3); R(c, shoe, 15, 12, 2, 5); }
     else if (pose === 'sit') { R(c, pants, 5, 16, 8, 3); R(c, shoe, 12, 17, 3, 4); }
     else { leg(5, 16, 7, pants); leg(9, 16, 7, pants); }
     if (look.scba && !low) { R(c, C.amber, 2, bodyY + 1, 3, 7); R(c, C.slate, 2, bodyY, 3, 1); } else if (look.scba) R(c, C.amber, 3, bodyY - 1, 6, 2);
     if (low) { R(c, top, 4, bodyY, 9, 5); if (g.J && !hz) R(c, GEARC.band, 7, bodyY, 1, 5); R(c, hi, 11, bodyY + 3, 2, 5); R(c, skin, 11, 22, 3, 1); }
     else {
-      R(c, top, 5, bodyY, 8, 8); if (g.J && !hz) { R(c, GEARC.band, 5, bodyY + 5, 8, 1); R(c, GEARC.band2, 5, bodyY + 6, 8, 1); }
+      if (pose === 'ram') R(c, top, 8, bodyY, 7, 6); R(c, top, 5, bodyY, 8, 8); if (g.J && !hz) { R(c, GEARC.band, 5, bodyY + 5, 8, 1); R(c, GEARC.band2, 5, bodyY + 6, 8, 1); }
       if (look.dots && !g.J && !hz) { R(c, look.dots, 6, bodyY + 1); R(c, look.dots, 10, bodyY + 3); R(c, look.dots, 7, bodyY + 5); }
       if (look.apron && !g.J) R(c, look.apron, 9, bodyY + 2, 4, 8);
       if (look.tie && !g.J) { R(c, C.white, 11, bodyY, 2, 3); R(c, look.tie, 12, bodyY + 1, 1, 4); }
       if (pose.startsWith('climb')) { R(c, hi, 11, bodyY - (f ? 3 : 0), 3, 5); R(c, skin, 12, bodyY - (f ? 4 : 1), 2, 2); }
       else if (pose.startsWith('carry') || pose === 'spray') { R(c, hi, 8, bodyY + 2, 7, 3); R(c, skin, 15, bodyY + 2, 2, 3); }
+      else if (pose === 'ram') { R(c, hi, 11, bodyY + 1, 5, 4); R(c, hi, 9, bodyY + 4, 4, 2); R(c, skin, 8, bodyY + 4, 2, 2); } // shoulder first
+      else if (kneel) { R(c, hi, 9, bodyY + 2, 5, 3); R(c, hi, 12, bodyY + 3 + f * 2, 3, 2); R(c, skin, 15, bodyY + 3 + f * 2, 2, 2); R(c, skin, 14 + f, bodyY + 7 - f * 3, 2, 2); } // both hands at work
+      else if (pose === 'kick') { R(c, hi, 4, bodyY + 1, 3, 5); R(c, skin, 3, bodyY + 5, 2, 2); }
       else if (pose === 'wave') { R(c, hi, 11, bodyY - 5, 3, 7); R(c, skin, 11, bodyY - 7, 3, 2); }
       else if (pose.startsWith('run')) { R(c, hi, [10, 8, 5, 8][f], bodyY + 1, 3, 5); R(c, skin, [11, 8, 5, 8][f], bodyY + 6, 2, 2); }
       else { R(c, hi, 7, bodyY + 1, 3, 6); R(c, skin, 7, bodyY + 7, 3, 1); }
