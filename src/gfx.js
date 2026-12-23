@@ -192,6 +192,11 @@ const drawAnimal = (c, kind, f) => {
   if (kind === 'duck') { R(c, C.yellow, 5, 9, 8, 5); R(c, C.yellow, 11, 5, 5, 5); R(c, C.flame, 16, 8, 2, 1); R(c, C.black, 14, 6); R(c, C.flame, 7 + f, 14, 2, 2); }
 };
 const animal = (kind, f = 0) => sprite('an' + kind + f, 22, 16, c => drawAnimal(c, kind, f));
+/* the parrot in the air: wings up, level, down, level */
+const parrotFly = f => sprite('anfly' + f, 22, 18, c => {
+  R(c, C.sky, 1, 9, 5, 1); R(c, C.sky, 2, 10, 5, 2); R(c, C.lime, 6, 8, 8, 4); R(c, C.lime, 7, 12, 5, 1); R(c, C.red, 13, 6, 5, 4); R(c, C.amber, 18, 7, 2, 2); R(c, C.amber, 18, 9, 1, 1); R(c, C.black, 16, 7);
+  if (f === 0) { R(c, C.lime, 8, 5, 4, 3); R(c, C.lime, 7, 2, 4, 3); R(c, C.sky, 5, 0, 4, 3); } else if (f === 2) { R(c, C.lime, 8, 11, 4, 3); R(c, C.lime, 7, 13, 4, 2); R(c, C.sky, 5, 15, 4, 2); } else { R(c, C.sky, 6, 9, 5, 2); R(c, C.yellow, 9, 9, 3, 1); }
+});
 /* the same animal with its head down at the food */
 const animalEats = (kind, f = 0) => kind === 'cat' ? sprite('catE' + f, 16, 12, c => { const o = C.flame, d = C.rust; R(c, o, 2, 4, 9, 4); R(c, o, 10, 6 + f, 5, 5); R(c, o, 10, 5 + f, 1, 1); R(c, o, 14, 5 + f, 1, 1); R(c, d, 4, 4, 1, 3); R(c, d, 7, 4, 1, 3); for (const x of [2, 5, 8]) R(c, o, x, 8, 2, 4); R(c, o, 0, 0, 2, 5); R(c, C.lime, 13, 8 + f); })
   : sprite('ane' + kind + f, 22, 16, c => { const [t, q] = mkCanvas(22, 16), hx = { goat: 14, pig: 14, dog: 12, guinea: 13, parrot: 8, duck: 11 }[kind], down = { goat: 6, pig: 3, dog: 7, guinea: 0, parrot: 4, duck: 5 }[kind] + f; drawAnimal(q, kind, 0); c.drawImage(t, 0, 0, hx, 16, 0, 0, hx, 16); c.drawImage(t, hx, 0, 22 - hx, 16, hx, down, 22 - hx, 16); });
