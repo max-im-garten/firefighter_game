@@ -1,6 +1,6 @@
 # Versions and the test version
 
-**Version number.** `VERSION` in `src/edition.js`, shown on the title screen. Three numbers: the last one goes up for fixes and small changes, the middle one for new features or levels, the first one becomes 1 when the game is finished. With each new version: change the number, add a paragraph to `CHANGELOG.md`, commit, and set a tag (`v0.1.0`).
+**Version number.** `VERSION` in `src/edition.js`, shown on the title screen. Three numbers: the last one goes up for fixes and small changes, the middle one for new features or levels, the first one becomes 1 when the game is finished. With each new version: change the number, add a paragraph to `CHANGELOG.md`, commit, and set a tag (`v0.1.0`). A cloud session may not be allowed to push tags. Then set the tag from your own computer or on GitHub under Releases.
 
 **Two branches.**
 
