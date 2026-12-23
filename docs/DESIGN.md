@@ -44,6 +44,7 @@ node tests/play.mjs site barn # play only one site
 node tests/burn.mjs           # how each fire grows if nobody helps
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
+node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving
 ```
 
