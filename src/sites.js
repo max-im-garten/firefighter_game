@@ -32,13 +32,13 @@ function fallenTree(S, x0, x1) {
   S.decor(c => { const X = (x0 - 5) * 4, Y = 232, h = [9, 14, 11, 17, 12, 8, 13]; h.forEach((v, i) => { R(c, '#3d2630', X + i * 2 - 1, Y - v - 1, 4, v + 1); }); h.forEach((v, i) => { R(c, i < 2 ? '#a0664a' : i < 5 ? '#7d4a37' : '#5c332b', X + i * 2, Y - v, 2, v); R(c, C.sand, X + i * 2, Y - v, 2, 3); }); R(c, '#5c332b', X - 5, Y - 3, 6, 3); R(c, '#5c332b', X + 13, Y - 4, 7, 4); R(c, '#7d4a37', X - 3, Y - 5, 4, 3); }); // the splintered stump
 }
 /* Cars from the right. Without cones they rush through and hit people; with cones they brake and queue up behind them.
-   from, to: where they appear and leave, every: seconds between two cars, danger: they hit people only right of this */
+   from, to: where they appear and leave, every: seconds between two cars, danger: they hit people only right of this (otherwise right of the safety tape) */
 function traffic(S, g, dt, o) {
   const f = S.flags, L = S.cars = S.cars || [], q = g.placed.find(z => z.kind === 'cones'), p = g.p, last = L[L.length - 1]; f.next -= dt;
   if (f.next <= 0) { f.next = o.every; if (!last || last.x < o.from - 90) { L.push({ x: o.from, col: [C.white, C.sky, C.lime, C.amber, C.pink][(S.carN = (S.carN || 0) + 1) % 5], v: 330 }); if (!q) Sound.play('horn'); } }
   let stop = q ? q.x + 54 : null; f.car = undefined; for (const a of L) {
     if (stop !== null && a.x >= stop) { a.v = Math.min(330, Math.sqrt(1200 * (a.x - stop))); a.x = Math.max(stop, a.x - a.v * dt); if (a.x - stop < 1) { if (!a.wait) Sound.play('bad'); a.wait = (a.wait || 0) + dt; } stop = a.x + 58; } else { a.v = 330; a.x -= a.v * dt; }
-    if (a.wait > 5) { a.wait = .1 - Math.random() * 6; Sound.play('horn'); g.fx.push({ k: 'txt', s: $t('Honk!'), x: a.x, y: 214, vx: 0, vy: -9, t: 1.2 }); } if (a.v > 100) f.car = a.x; if (a.v > 100 && p.y > 200) g.carHit(a, o.danger || 0);
+    if (a.wait > 5) { a.wait = .1 - Math.random() * 6; Sound.play('horn'); g.fx.push({ k: 'txt', s: $t('Honk!'), x: a.x, y: 214, vx: 0, vy: -9, t: 1.2 }); } if (a.v > 100) f.car = a.x; if (a.v > 100 && p.y > 200) g.carHit(a, o.danger || g.tapeX);
   } S.cars = L.filter(a => a.x > o.to);
 }
 function drawTraffic(S, c, g, fade) { for (const a of S.cars || []) { c.globalAlpha = fade ? clamp((a.x - fade) / 60, 0, 1) : 1; blit(c, carSide(a.col), a.x, 246 + (a.wait && g.t % .3 < .15 ? 1 : 0), true); if (a.v < 320) R(c, C.hot, a.x + 23, 233, 3, 4); c.globalAlpha *= .25; R(c, C.yellow, a.x - 54, 235, 30, 6); c.globalAlpha = 1; } } // red lights when braking

@@ -35,7 +35,7 @@ const setup = () => {
     *medkit(g) { yield* B.truck('medkit'); yield* B.walk(260); Input.press('fire'); yield; yield; Input.release('fire'); yield* B.busy(); yield* B.walk(g.vict[0].x - 6); yield* B.use(/first aid/); yield* B.busy(); yield* B.use(/Carry|Talk to/); yield* B.home3(g.vict[0]); },
     *blanket(g) { yield* B.truck('blanket'); yield* B.walk(330); g.p.face = 1; yield* B.deploy('blanket'); yield* B.walk(420); g.p.face = 1; yield* B.deploy('blanket'); },
     *foam(g) {
-      yield* B.truck('hose'); yield* B.walk(280); const n0 = g.sim.count(M.oil); yield* wrong(g, 356, 229); if (g.sim.count(M.oil) < n0 + 6) throw Error('water did not spread the fire');
+      yield* B.truck('hose'); yield* B.walk(280); const n0 = g.sim.count(M.oil); yield* wrong(g, 356, 229); if (g.sim.count(M.oil) < n0 + 6) throw Error('water did not spread the fire'); for (let n = 0; n < 240; n++) yield; { let wet = 0; for (let n = 0; n < 120; n++) { Input.mouse.live = Input.mouse.moved = true; Input.mouse.down = n % 20 < 10; yield; if (g.sprayOn || g.drops.length) wet++; } B.off(); if (wet) throw Error('the water can be turned on again'); if (!/stays off/.test(g.crew[0].say)) throw Error('Theo does not say why'); }
       yield* B.truck('foam'); yield* B.walk(280); yield* B.fight([280, 300, 320, 350, 380, 400], { tool: 'foam', max: 60 }); yield* B.walk(g.sheet.find(q => q.id === 'foam').x); yield* B.use(/Put back/);
     },
     *co2(g) { yield* B.truck('hose'); yield* B.walk(280); const n0 = g.sim.burning; yield* wrong(g, 324, 210); for (let n = 0; n < 60; n++) yield; if (g.sim.burning <= n0 + 5) throw Error('the shock did not spread the fire'); yield* B.truck('co2'); yield* B.walk(296); yield* B.fight([296, 288, 304, 310], { tool: 'co2', max: 60 }); },

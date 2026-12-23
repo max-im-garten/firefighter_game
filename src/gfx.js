@@ -117,7 +117,7 @@ function sideDude(look, pose) {
     let bodyY = 9, headY = 2, hx = 6;
     if (low) { bodyY = 14; headY = 9; hx = 9; } if (pose === 'ram') { bodyY = 10; headY = 4; hx = 8; } if (pose === 'kick') hx = 4; const kneel = pose.startsWith('kneel'); if (kneel) { bodyY = 12; headY = 5 + f; hx = 8; }
     const leg = (x, y, h, col) => { R(c, col, x, y, 3, h); R(c, shoe, x, y + h - 2, 4, 2); if (g.T && !hz && h > 4) R(c, GEARC.band, x, y + 2, 3, 1); };
-    if (pose.startsWith('run') || pose.startsWith('carry')) {
+    if (pose.startsWith('run') || pose.startsWith('carry') || pose.startsWith('walk')) {
       const s = [[4, 0, 9, 0], [6, 0, 7, 1], [9, 0, 4, 0], [7, 1, 6, 0]][f]; leg(s[0], 16, 7 - s[1], pants); leg(s[2], 16, 7 - s[3], pants); bodyY -= f % 2;headY -= f % 2;
     } else if (pose === 'jump') { leg(4, 16, 5, pants); leg(9, 15, 5, pants); }
     else if (pose.startsWith('climb')) { leg(6, 16, f ? 7 : 5, pants); leg(9, 16, f ? 5 : 7, pants); }
@@ -141,6 +141,7 @@ function sideDude(look, pose) {
       else if (pose === 'kick') { R(c, hi, 4, bodyY + 1, 3, 5); R(c, skin, 3, bodyY + 5, 2, 2); }
       else if (pose === 'wave') { R(c, hi, 11, bodyY - 5, 3, 7); R(c, skin, 11, bodyY - 7, 3, 2); }
       else if (pose.startsWith('run')) { R(c, hi, [10, 8, 5, 8][f], bodyY + 1, 3, 5); R(c, skin, [11, 8, 5, 8][f], bodyY + 6, 2, 2); }
+      else if (pose.startsWith('walk')) { R(c, hi, [9, 7, 6, 7][f], bodyY + 1, 3, 5); R(c, skin, [10, 7, 5, 7][f], bodyY + 6, 3, 2); }
       else { R(c, hi, 7, bodyY + 1, 3, 6); R(c, skin, 7, bodyY + 7, 3, 1); }
     }
     // head

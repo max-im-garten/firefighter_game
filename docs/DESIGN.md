@@ -61,6 +61,8 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Traffic.** `traffic()` sends cars from the right. A hit takes a third of the health from you and the person with you (`carHit`). With cones the cars queue up behind them.
 
+**Safety tape.** `setTape` puts red and white tape between the equipment and the first wall, door, water or person. Everybody you lead or carry across `tapeX` is safe (`deliver`). They walk to a free place from `spots()`, the injured lie right behind the tape. `v.to` is somebody at the site who gets the person or animal instead. Cars do not hit anybody behind the tape.
+
 **Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts. `keyPic(action)` draws the button. `Pad.auto` puts the raw order of some browsers right: it finds sticks and triggers by where they rest. Options has "Set up the controller" (`Pad.setup`), which asks for each button and saves the answers per device in `opt.pads`. A button counts only after it was seen up, so a stuck button or a second device does nothing. The left stick only moves, the right stick only aims.
 
 ## Code
