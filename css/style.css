@@ -40,6 +40,8 @@ img.ic { width: 36px; height: 36px; image-rendering: pixelated; flex: none; }
 #touch { position: absolute; inset: 0; } #stick { position: absolute; left: .8em; bottom: .8em; width: 118px; height: 118px; border-radius: 50%; background: rgba(24, 20, 37, .32); border: 3px solid rgba(255, 255, 255, .55); pointer-events: auto; touch-action: none; } #stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 255, 255, .85); border: 3px solid var(--line); }
 #btns { position: absolute; right: .8em; bottom: .8em; display: grid; grid-template-columns: repeat(2, 66px); gap: 8px; } #btns button { height: 62px; border-radius: 14px; border: 3px solid var(--line); background: rgba(255, 255, 255, .85); font-weight: 700; font-size: 17px; touch-action: none; } #btns .main { background: var(--yellow); } #btns img { width: 34px; height: 34px; image-rendering: pixelated; }
 .touching #bl { left: 142px; } .touching #prompt kbd { display: none; } .touching #bc { bottom: 5.2em; } .touching.p2 #br { bottom: .8em; }
+/* on site the bottom of the picture belongs to the ground sheet: keep it free */
+.p3 #tc { left: 55%; } .p3 #bc, .touching.p3 #bc { bottom: .3em; } .touching.p3 #bl { left: auto; right: .6em; top: 3.4em; bottom: auto; align-items: flex-end; }
 
 /* ---- panels ---- */
 #panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px; touch-action: auto; } #panel.dim { background: rgba(24, 20, 37, .55); }

@@ -5,7 +5,7 @@
    Solid:   # wall  H hedge  T tree  L locker  + everything in FURN
    Passable with effort: F fence, W window, J jammed door.  D door opens by itself. */
 const T1 = 16;
-const FURN = 'btkofvBiqlnPcCSKXVEUOYAMNQI$%&';
+const FURN = 'btkofvBiqlnPcCSKXVEUOYAMNQI$%&R';
 const SOLID1 = new Set(['#', 'H', 'T', 'L', 'F', 'W', 'J', ...FURN]);
 const OUTDOOR = new Set(['g', 'p', 'a', '=', '-', 'z', '*', 'G']);
 
@@ -19,15 +19,21 @@ class TileMap {
   chore(label, x, y, time, cookies, done, skip) { this.acts.push({ type: 'chore', label, x, y, time, cookies, doneText: done, skip }); return this; }
 }
 
+/* every item has its own fixed place in the station, so you can learn where things are: [x, y] from the lot's left edge */
+const RACK = {
+  medkit: [5, 4], treats: [6, 4], axe: [7, 4], hose: [8, 4], ladder: [9, 4], blanket: [10, 4], foam: [11, 4],
+  hydrant: [7, 2], cones: [8, 2], spreader: [9, 2], absorb: [10, 2], scba: [11, 2], pump: [12, 2], co2: [13, 2],
+  saw: [3, 4], fan: [3, 5], cushion: [3, 6], hazmat: [13, 4], thermal: [13, 5], monitor: [13, 6],
+};
 /* right-hand side shared by all maps: street, fire station, parking lot with the truck */
 function addStation(m, ox, lotY = 0) {
   const h = m.h; m.put('=', ox, 0, 1, h).put('-', ox + 1, 0, 4, h).put('=', ox + 5, 0, 1, h); m.street = ox + 1;
   for (let y = 0; y < h; y++) if (m.at(ox - 1, y) === 'G') m.put('=', ox, y);
   const sx = ox + 6; m.put('g', sx, 0, m.w - sx, h).put('H', sx, 0, m.w - sx, 1).put('H', m.w - 1, 0, 1, h).put('H', sx, h - 1, m.w - sx, 1);
   m.room(sx + 3, 2, 11, 5, '_'); m.put('D', sx + 5, 7).put('_', sx + 8, 7, 4, 1); m.garage = [sx + 8, 7, 4];
-  m.put('L', sx + 3, 2, 4, 1).put('S', sx + 9, 2, 5, 1).put('t', sx + 12, 4, 2, 2); m.acts.push({ type: 'locker', x: sx + 4, y: 3, label: 'Station locker' });
+  m.put('L', sx + 3, 2, 4, 1); for (const [id, [x, y]] of Object.entries(RACK)) { m.put('R', sx + x, y); m.acts.push({ type: 'rack', id, x: sx + x, y }); } m.rackAt = [sx + 9, 5]; m.acts.push({ type: 'locker', x: sx + 4, y: 3, label: 'Station locker' });
   m.put('a', sx, 8, 17, h - 10); m.put('X', sx + 6, 12, 7, 2); m.truck = { x: (sx + 6) * 16 + 56, y: 14 * 16, tx: sx + 6, ty: 12 };
-  m.labels.push(['FIRE STATION', (sx + 8.5) * 16, 20]); m.put('T', sx + 15, 3).put('T', sx + 15, 6); m.lotX = sx; return m;
+  m.labels.push(['FIRE STATION', (sx + 8.5) * 16, 4]); m.put('T', sx + 15, 3).put('T', sx + 15, 6); m.lotX = sx; return m;
 }
 function walls(m, w, h) { m.put('H', 0, 0, w, 1).put('H', 0, 0, 1, h).put('H', 0, h - 1, w, 1); }
 
@@ -169,8 +175,8 @@ function pathCost(m, from, to, opts = {}) {
 }
 /* par = shortest route over all gear and the truck, plus dressing and loading time, plus some slack */
 function parTime(m) {
-  const gear = m.acts.filter(a => a.type === 'gear'), truck = [m.truck.tx - 1, m.truck.ty], pts = [m.start, ...gear.map(g => [g.x, g.y]), truck], D = pts.map(p => pts.map(() => 0));
+  const gear = m.acts.filter(a => a.type === 'gear'), truck = m.rackAt, toTruck = pathCost(m, m.rackAt, null)[(m.truck.ty - 1) * m.w + m.truck.tx + 3], pts = [m.start, ...gear.map(g => [g.x, g.y]), truck], D = pts.map(p => pts.map(() => 0));
   pts.forEach((p, i) => { const f = pathCost(m, p, null); pts.forEach((q, j) => D[i][j] = f[q[1] * m.w + q[0]]); });
   let best = 1e9; const n = gear.length, rec = (at, used, c) => { if (used === (1 << n) - 1) { best = Math.min(best, c + D[at][n + 1]); return; } for (let i = 0; i < n; i++) if (!(used >> i & 1)) rec(i + 1, used | 1 << i, c + D[at][i + 1]); };
-  rec(0, 0, 0); return Math.round((best * 16 / 92 + 5 + 7) * 1.3 + (m.groggy || 0) + 5);
+  rec(0, 0, 0); return Math.round((best * 16 / 92 + 5 + 3 * toTruck * 16 / 82 + 3) * 1.3 + (m.groggy || 0) + 14);
 }

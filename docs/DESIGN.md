@@ -8,6 +8,12 @@
 | 2. Drive | from above | Which route? When to use lights, siren and horn? |
 | 3. On site | from the side | Which tool first? People first, or fire first? |
 
+**Loading means carrying.** Every item has its own fixed place in the fire station. You carry it to the truck, two slots at a time, so a good route counts and knowing the station pays off. Red arrows mark what the chief would take.
+
+**The ground sheet.** On site the crew lays your equipment out on a sheet next to the truck, as German fire brigades do (*Gerätebereitstellung*). You pick things up from it and put them back. Extinguishers and the binder bag are refilled there.
+
+**You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
+
 **The phases are linked.** Being late lets the fire grow before you arrive. Missing clothes means more damage. Forgotten equipment can be radioed for, but takes about 20 seconds.
 
 ## Fire, smoke and water

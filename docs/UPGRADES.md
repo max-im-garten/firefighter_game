@@ -44,7 +44,7 @@ A perfect story run earns about 2,700 coins. All upgrades together cost 5,040, s
 | Gear | Bigger air bottles | +40% / +90% air | 130 / 260 |
 | Gear | Better turnout gear | 25% / 45% less heat damage | 150 / 310 |
 | Gear | Tool belt | carry 3 tools instead of 2 | 220 |
-| Station | Roller shelves | load 30% / 55% faster | 80 / 180 |
+| Station | Equipment trolley | bring 3 / 4 slots to the truck at once (instead of 2) | 80 / 180 |
 | Station | Spare kit locker | station gear goes on at normal speed | 110 |
 | Station | Standard load | hose and axe always on the truck, no slots | 240 |
 
@@ -56,7 +56,7 @@ A perfect story run earns about 2,700 coins. All upgrades together cost 5,040, s
 | Sprinter | Run 12% faster | 10 | 0 |
 | Light sleeper | No groggy start | 8 | 2 |
 | Hurdler | Climb fences and windows twice as fast | 10 | 3 |
-| Old hand's hunch | Marks more useful items when loading | 12 | 5 |
+| Old hand's hunch | Marks more useful items in the station | 12 | 5 |
 | Animal whisperer | Animals trust you without treats | 12 | 6 |
 | Iron lungs | Smoke harms you 35% slower | 16 | 8 |
 | Strong arms | Carry people at nearly full speed | 16 | 10 |

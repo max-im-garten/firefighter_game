@@ -6,10 +6,11 @@ class Phase1 {
     this.par = parTime(m); this.t = 0; this.calm = 4.2; this.alarm = false; this.done = false;
     this.p = { x: m.start[0] * 16 + 8, y: m.start[1] * 16 + 12, vx: 0, vy: 0, dir: 0, walk: 0, gear: {}, stun: 0, bike: false };
     this.stuck = m.stuck ? (Save.perk('sleeper') ? .3 : 1) : 0; this.busy = null; this.lit = false; this.torch = false; this.say = null; this.parts = []; this.prints = [];
-    this.chores = m.acts.filter(a => a.type === 'chore'); this.infoN = 0; this.load = []; this.loading = null; this.queue = []; this.cookies = 0; this.loadOpen = false; this.climbs = {};
+    this.chores = m.acts.filter(a => a.type === 'chore'); this.infoN = 0; this.load = []; this.held = []; this.cookies = 0; this.loadOpen = false; this.climbs = {};
     this.npcs = m.npcs.map(n => ({ ...n, x: n.x * 16 + 8, y: n.y * 16 + 12, hx: n.x * 16 + 8, hy: n.y * 16 + 12, t: Math.random() * 3, dir: 0, walk: 0, say: 0 }));
     this.traffic = [0, 1, 2].map(i => ({ lane: i % 2, y: i * 130, v: i % 2 ? 62 : -62, col: [C.sky, C.amber, C.white][i], honk: 0 }));
-    this.cam = { x: 0, y: 0 }; this.capacity = 6 + Save.up('rack'); this.preload = Save.up('preload') ? ['hose', 'axe'] : [];
+    this.cam = { x: 0, y: 0 }; this.capacity = 6 + Save.up('rack'); this.preload = Save.up('preload') ? ['hose', 'axe'] : []; this.arms = [2, 3, 4][Save.up('rollers')];
+    const own = missionItems(mi); m.acts = m.acts.filter(a => a.type !== 'rack' || own.includes(a.id));
   }
   enter() {
     this.renderStatic(); Sound.music('calm'); UI.hud('p1'); UI.banner(this.ms.when, this.ms.calm, 3.6); UI.gear({}); UI.setTimer(null); this.camera(1);
@@ -71,6 +72,7 @@ class Phase1 {
         case 'P': R(c, C.rust, X + 4, Y + 7, 8, 8); R(c, C.orange, X + 3, Y + 6, 10, 2); R(c, C.green, X + 2, Y - 5, 12, 11); R(c, C.lime, X + 4, Y - 4, 4, 5); R(c, C.lime, X + 9, Y - 1, 3, 4); break;
         case 'c': R(c, C.wine, X, Y - 2, 16, 18); R(c, C.red, X + 5, Y, 10, Dn ? 16 : 11); R(c, C.pink, X + 6, Y + 1, 8, 1); R(c, C.wine, X, Y - 2, 5, 18); break;
         case 'C': R(c, C.dbrown, X + 4, Y + 1, 8, 12); R(c, C.orange, X + 4, Y + 3, 8, 6); break;
+        case 'R': R(c, '#3a4466', X, Y - 6, 16, 22); R(c, '#5a6988', X + 1, Y - 5, 14, 12); R(c, '#8b9bb4', X, Y - 6, 16, 1); R(c, '#262b44', X + 1, Y + 7, 14, 1); R(c, '#8b9bb4', X, Y + 11, 16, 2); R(c, C.black, X, Y + 15, 16, 1); if (!L) R(c, '#8b9bb4', X, Y - 6, 1, 22); if (!Rr) R(c, '#262b44', X + 15, Y - 6, 1, 22); break;
         case 'S': case 'K': R(c, C.dbrown, X, Y - 8, 16, 24); for (let j = 0; j < 3; j++) { R(c, C.bark, X + 1, Y - 7 + j * 7, 14, 6); for (let i = 0; i < 4; i++) R(c, [C.red, C.sky, C.amber, C.lime, C.white, C.mauve][hash2(x * 4 + i, y * 3 + j) * 6 | 0], X + 2 + i * 3, Y - 5 + j * 7, 2, 4); } break;
         case 'L': R(c, C.slate, X, Y - 10, 16, 26); R(c, C.red, X + 1, Y - 9, 14, 23); R(c, C.wine, X + 1, Y - 6, 14, 1); R(c, C.wine, X + 1, Y - 4, 14, 1); R(c, C.yellow, X + 11, Y + 3, 2, 3); break;
         case 'E': R(c, C.amber, X + 2, Y - 12, 3, 27); R(c, C.amber, X + 11, Y - 12, 3, 27); for (let j = 0; j < 5; j++) R(c, C.tan, X + 4, Y - 9 + j * 5, 8, 2); break;
@@ -96,7 +98,7 @@ class Phase1 {
   speed() {
     const m = this.map, p = this.p, ch = m.at(p.x >> 4, p.y >> 4); let v = this.alarm ? 92 : 48;
     if (Save.perk('sprint')) v *= 1.12; if (this.alarm && m.groggy && this.t < m.groggy && !Save.perk('sleeper')) v *= .55;
-    if (ch === 's') v *= .5; if (ch === 'm') v *= .55; if (p.bike) v *= 1.75; if (p.gear.T && !p.gear.O && OUTDOOR.has(ch)) v *= .92; return v;
+    if (ch === 's') v *= .5; if (ch === 'm') v *= .55; if (p.bike) v *= 1.75; if (this.held.length) v *= this.heldSize() > 1 ? .86 : .94; if (p.gear.T && !p.gear.O && OUTDOOR.has(ch)) v *= .92; return v;
   }
   hitSolid(x, y) { for (const [dx, dy] of [[-4, -4], [4, -4], [-4, 1], [4, 1]]) if (this.map.solid((x + dx) >> 4, (y + dy) >> 4)) return true; return false; }
 
@@ -108,7 +110,7 @@ class Phase1 {
       const n = this.ms.info.filter(i => i[0] <= this.t).length; if (n > this.infoN) { this.infoN = n; UI.phoneShow(this.ms, n, true); if (n > 1) Sound.play('msg'); }
     }
     if (this.say && (this.say.t -= dt) <= 0) this.say = null;
-    this.updateNpcs(dt); this.updateTraffic(dt); this.updateLoading(dt);
+    this.updateNpcs(dt); this.updateTraffic(dt);
     for (const q of this.parts) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; } this.parts = this.parts.filter(q => q.t > 0);
     // movement
     let ax = Input.axis(); if (p.stun > 0) { p.stun -= dt; ax = { x: 0, y: 0 }; } if (this.stuck > 0 || (m.stuck && !this.alarm)) ax = { x: 0, y: 0 };
@@ -126,7 +128,7 @@ class Phase1 {
   }
   tumble() { this.p.stun = .8; Sound.play('crash'); Game.bump(4); this.sayNow(rnd.pick(['Whoops!', 'Ow!', 'I meant to do that.']), 1); }
   camera(k) {
-    const p = this.p, m = this.map, tx = clamp(p.x + p.vx * .3 - VIEW.w / 2, this.alarm && !UI.phoneSmall() ? -VIEW.w * .27 : 0, Math.max(0, m.w * 16 - VIEW.w)), ty = clamp(p.y - VIEW.h / 2 - 6, -10, Math.max(0, m.h * 16 - VIEW.h));
+    const p = this.p, m = this.map, tx = clamp(p.x + p.vx * .3 - VIEW.w / 2, this.alarm && !UI.phoneSmall() ? -VIEW.w * .27 : 0, Math.max(0, m.w * 16 - VIEW.w)), ty = clamp(p.y - VIEW.h / 2 - 6, p.x > m.lotX * 16 ? -46 : -10, Math.max(0, m.h * 16 - VIEW.h));
     this.cam.x = lerp(this.cam.x, tx, Math.min(1, k)); this.cam.y = lerp(this.cam.y, ty, Math.min(1, k));
   }
 
@@ -135,7 +137,7 @@ class Phase1 {
     const p = this.p, m = this.map; let best = null, bd = 24;
     for (const a of m.acts) {
       if (a.done || (a.type === 'gear' && p.gear[a.k])) continue; if (a.type === 'bike' && p.bike) continue; if (a.type === 'locker' && Object.keys(GEAR).every(k => p.gear[k])) continue; if (a.type === 'light' && m.noPower && !a.torch) continue;
-      const ax = a.px ?? a.x * 16 + 8, ay = a.py ?? a.y * 16 + 10, d = dist(p.x, p.y, ax, ay) - (a.type === 'gear' ? 6 : 0); if (d < bd) { bd = d; best = a; }
+      const ax = a.px ?? a.x * 16 + 8, ay = a.py ?? a.y * 16 + 10, D = [[0, 1], [-1, 0], [1, 0], [0, -1]][p.dir], d = dist(p.x, p.y, ax, ay) - (a.type === 'gear' ? 6 : a.type === 'rack' && (ax - p.x) * D[0] + (ay - p.y) * D[1] > 6 ? 6 : 0); if (d < bd) { bd = d; best = a; }
     }
     const t = m.truck, dx = Math.max(t.x - 62 - p.x, 0, p.x - t.x - 62), dy = Math.max(t.y - 34 - p.y, 0, p.y - t.y - 4);
     if (Math.hypot(dx, dy) < 14) return { type: 'truck' };
@@ -152,9 +154,9 @@ class Phase1 {
       if (b.climb) { const k = clamp(b.t / b.time, 0, 1); p.x = lerp(b.fx, b.ex, k); p.y = lerp(b.fy, b.ey, k) - Math.sin(k * Math.PI) * 9; p.vx = p.vy = 0; }
       if (b.t >= b.time) { this.busy = null; b.fn(); } return;
     }
-    if (this.loadOpen) { UI.prompt(null); return; }
-    const a = this.findAct(); if (!a) { UI.prompt(null); return; }
-    const go = Input.pressed('use') || Input.pressed('jump'); let label = '', act = null;
+    if (this.loadOpen) { UI.prompt(null); if (Input.pressed('use')) this.depart(); return; }
+    const a = this.findAct(); this.lookAt(a, dt); if (!a) { UI.prompt(null); return; }
+    const go = Input.pressed('use') || Input.pressed('jump'); let label = '', act = null, info = false;
     const start = (time, fn, l) => { this.busy = { t: 0, time, fn, label: l || label }; Sound.play('click'); };
     if (a.type === 'gear') {
       const g = GEAR[a.k], late = a.k === 'T' && p.gear.O; label = 'Put on ' + g.name.toLowerCase() + (late ? ' (boots off first!)' : '');
@@ -167,28 +169,34 @@ class Phase1 {
     else if (a.type === 'climb') {
       const big = { F: ['Climb over the fence', .75], W: ['Climb through the window', 1.1], J: ['Force the door', 1.8] }[a.ch]; label = big[0];
       act = () => { start(big[1] * (Save.perk('hurdle') ? .5 : 1), () => { if (a.ch === 'J') { Sound.play('chop'); } }); Object.assign(this.busy, { climb: 1, fx: p.x, fy: p.y, ex: a.ox * 16 + 8, ey: a.oy * 16 + 11 }); };
-    } else if (a.type === 'truck') { label = 'Load the truck and go'; act = () => this.openLoad(); }
-    UI.prompt(label); if (go && act) act();
+    } else if (a.type === 'rack') {
+      const it = ITEMS[a.id], n = it.name.toLowerCase(); if (this.held.includes(a.id)) { label = 'Put the ' + n + ' back'; act = () => { this.held.splice(this.held.indexOf(a.id), 1); Sound.play('click'); }; }
+      else if (this.load.includes(a.id) || this.preload.includes(a.id)) { label = 'The ' + n + ' is on the truck'; info = true; }
+      else if (this.used() + it.size > this.capacity) { label = 'No room left on the truck for the ' + n; act = () => Sound.play('bad'); info = true; }
+      else if (this.heldSize() + it.size > this.arms) { label = it.size > 1 && this.held.length ? 'You need both arms for the ' + n : 'Your arms are full. Bring that to the truck first'; act = () => Sound.play('bad'); info = true; }
+      else { label = 'Take the ' + n + (it.size > 1 ? ' (2 slots)' : ''); act = () => { this.held.push(a.id); Sound.play('gear'); }; }
+    } else if (a.type === 'truck') {
+      if (this.held.length) { label = 'Put the ' + this.held.map(i => ITEMS[i].name.toLowerCase()).join(' and the ') + ' on the truck'; act = () => start(.4, () => { this.load.push(...this.held); this.held = []; Sound.play('load'); Game.bump(1); }); }
+      else { label = this.load.length + this.preload.length ? 'Check the load and drive off' : 'The truck is empty. Drive off?'; act = () => this.openLoad(); }
+    }
+    UI.prompt(label, null, info); if (go && act) act();
   }
-  wear(k) { this.p.gear[k] = 1; Sound.play('gear'); UI.gear(this.p.gear); for (let i = 0; i < 8; i++) this.parts.push({ x: this.p.x, y: this.p.y - 10, vx: rnd.range(-40, 40), vy: rnd.range(-50, 10), t: .4, c: C.yellow }); const left = Object.keys(GEAR).filter(g => !this.p.gear[g]); if (!left.length) this.sayNow('Fully dressed. Go!', 1.4); }
+  wear(k) { this.p.gear[k] = 1; Sound.play('gear'); UI.gear(this.p.gear); for (let i = 0; i < 8; i++) this.parts.push({ x: this.p.x, y: this.p.y - 10, vx: rnd.range(-40, 40), vy: rnd.range(-50, 10), t: .4, c: C.yellow }); const left = Object.keys(GEAR).filter(g => !this.p.gear[g]); if (!left.length) { this.sayNow('Fully dressed. Go!', 1.4); if (this.mi < 3) UI.toast('Now the equipment: red arrows in the station mark what the chief would take. You can carry ' + this.arms + ' slots at once.', 6); } }
 
-  /* ----- loading the truck ----- */
+  /* ----- loading the truck: carry things from the station rack ----- */
   openLoad() { this.loadOpen = true; Sound.play('door'); this.p.vx = this.p.vy = 0; UI.openLoadout(this); }
   closeLoad() { this.loadOpen = false; UI.closeLoadout(); }
-  used() { return this.load.concat(this.queue).reduce((s, i) => s + ITEMS[i].size, 0); }
-  loadTime() { return [1.15, .8, .5][Save.up('rollers')]; }
-  toggleItem(id) {
-    if (this.preload.includes(id)) return;
-    if (this.load.includes(id)) { this.load.splice(this.load.indexOf(id), 1); Sound.play('click'); } else if (this.queue.includes(id)) { this.queue.splice(this.queue.indexOf(id), 1); if (this.loading && this.loading.id === id) this.loading = null; }
-    else if (this.used() + ITEMS[id].size <= this.capacity) { this.queue.push(id); Sound.play('click'); } else { Sound.play('bad'); UI.toast('No room left on the truck.', 1.4); }
-    UI.refreshLoadout(this);
-  }
-  updateLoading(dt) {
-    if (!this.loading && this.queue.length) this.loading = { id: this.queue[0], t: 0 };
-    if (this.loading) { this.loading.t += dt / (this.loadTime() * (ITEMS[this.loading.id].size > 1 ? 1.35 : 1)); if (this.loading.t >= 1) { this.queue.shift(); this.load.push(this.loading.id); this.loading = null; Sound.play('load'); } if (this.loadOpen) UI.refreshLoadout(this); }
+  heldSize() { return this.held.reduce((s, i) => s + ITEMS[i].size, 0); }
+  used() { return this.load.concat(this.held).reduce((s, i) => s + ITEMS[i].size, 0); }
+  unload(id) { this.load.splice(this.load.indexOf(id), 1); Sound.play('click'); UI.openLoadout(this); }
+  mark(id) { return this.ms.rec.includes(id) && (this.mi < 9 || Save.perk('hunch')) ? C.red : Save.perk('hunch') && this.ms.useful.includes(id) ? C.sky : null; }
+  lookAt(a, dt) { const id = a && a.type === 'rack' ? a.id : null; if (id !== this.look) { this.look = id; this.lookT = 0; } else if (id && (this.lookT += dt) > .7 && this.lookT < 9) { this.lookT = 9; UI.toast(ITEMS[id].name + ': ' + ITEMS[id].desc, 3); } }
+  drawSlots(c, x, y) { // what is on the truck, and how much room is left
+    const n = this.capacity, w = n * 17 + 3, X = Math.round(x - w / 2); R(c, C.black, X, y, w, 20); for (let i = 0; i < n; i++) R(c, '#3a4466', X + 2 + i * 17, y + 2, 16, 16); let k = 0;
+    for (const id of this.load.concat(this.held)) { const s = ITEMS[id].size, on = this.load.includes(id), q = X + 2 + k * 17; R(c, on ? C.green : '#8a6a2a', q, y + 2, s * 17 - 1, 16); blit(c, icon(id), q + (s * 17 - 1) / 2, y + 18, false, on ? 1 : .6); k += s; }
   }
   depart() {
-    if (this.queue.length) { UI.toast('Still loading...', 1); return; } if (this.done) return;
+    if (this.done) return; if (!this.load.length && !this.preload.length && !this.warnedEmpty) { this.warnedEmpty = true; Sound.play('bad'); UI.toast('There is nothing on the truck! Press again to leave anyway.', 3.2); return; }
     const missing = Object.keys(GEAR).filter(k => !this.p.gear[k]);
     if (missing.length && !this.warned) { this.warned = true; Sound.play('bad'); UI.toast('You are missing: ' + missing.map(k => GEAR[k].name.toLowerCase()).join(', ') + '. Press again to leave anyway.', 3.2); return; }
     this.done = true; UI.closeLoadout(); Sound.play('ok'); const skipped = this.chores.filter(c => !c.done).map(c => c.skip);
@@ -223,7 +231,9 @@ class Phase1 {
       if (a.type === 'gear' && !p.gear[a.k]) { c.globalAlpha = .3; R(c, C.black, X - 6, Y, 12, 2); c.globalAlpha = 1; blit(c, icon(GEAR[a.k].icon), X, Y + bob); if (this.alarm) { R(c, C.yellow, X - 1, Y - 26 + bob, 3, 3); R(c, C.yellow, X, Y - 23 + bob, 1, 2); } }
       if (a.type === 'chore' && this.alarm) { R(c, C.dark, X - 5, Y - 23 + bob, 10, 11); blit(c, icon('cookie'), X, Y - 10 + bob); }
       if (a.type === 'bike') this.drawBike(c, X, Y);
+      if (a.type === 'rack') { const here = !this.held.includes(a.id) && !this.load.includes(a.id) && !this.preload.includes(a.id); blit(c, icon(a.id), X, Y - 1, false, here ? 1 : .18); if (here && this.alarm) { const k = this.mark(a.id); if (k) { const by = Y - 27 + bob | 0; R(c, C.black, X - 4, by - 1, 9, 7); R(c, k, X - 3, by, 7, 2); R(c, k, X - 2, by + 2, 5, 1); R(c, k, X - 1, by + 3, 3, 1); R(c, k, X, by + 4, 1, 1); } } }
     }
+    if (this.alarm) this.drawSlots(c, t.x, t.y - 62);
     if (this.bikeAt) this.drawBike(c, ...this.bikeAt);
     const list = this.npcs.map(n => ({ y: n.y, n })); list.push({ y: p.y, p: 1 }); list.sort((a, b) => a.y - b.y);
     for (const e of list) {
@@ -232,14 +242,14 @@ class Phase1 {
         const look = heroLook({ ...OUTFITS[m.outfit], gear: p.gear }); R(c, 'rgba(24,20,37,.3)', p.x - 5, p.y, 10, 2);
         if (this.stuck > 0 || (m.stuck && !this.alarm)) { blit(c, topDude(look, 0, 0), p.x, p.y + 1); if (!this.alarm && m.groggy) txt(c, 'z'.repeat(1 + (Game.time * 1.5 | 0) % 3), p.x + 8, p.y - 28, C.white); }
         else if (p.stun > 0) { c.save(); c.translate(p.x, p.y - 4); c.rotate(p.dir === 1 ? -1.5 : 1.5); blit(c, topDude(look, 0, 0), 0, 8); c.restore(); for (let i = 0; i < 3; i++) R(c, C.yellow, p.x + Math.cos(Game.time * 8 + i * 2) * 9, p.y - 14 + Math.sin(Game.time * 8 + i * 2) * 3, 2, 2); }
-        else { if (p.bike) this.drawBike(c, p.x, p.y + 4); const moving = Math.hypot(p.vx, p.vy) > 12 && !p.bike; blit(c, topDude(look, p.dir, moving ? p.walk & 3 : 0), p.x, p.y + (p.bike ? -4 : 1)); }
+        else { if (p.bike) this.drawBike(c, p.x, p.y + 4); const moving = Math.hypot(p.vx, p.vy) > 12 && !p.bike; blit(c, topDude(look, p.dir, moving ? p.walk & 3 : 0), p.x, p.y + (p.bike ? -4 : 1)); this.held.forEach((id, i) => blit(c, icon(id), p.x + (i - (this.held.length - 1) / 2) * 13, p.y - 21 - (moving ? p.walk & 1 : 0))); }
       }
     }
     for (const q of this.traffic) { const x = (m.street + (q.lane ? 3 : 1)) * 16; drawStack(c, vehicleStack('car', q.col), x, q.y, q.v > 0 ? Math.PI : 0); if (q.stop) txt(c, 'honk!', x, q.y - 28, C.white, .5, C.black); }
     c.drawImage(this.over, 0, 0);
     for (const q of this.parts) R(c, q.c, q.x, q.y, 2, 2);
     c.restore();
-    if (this.dimmed()) { const L = [], amb = this.lit ? .8 : m.dark, r = this.torch ? 96 : this.lit ? 170 : m.dark < .4 ? 52 : 70; L.push([p.x - cx, p.y - cy - 8, r, 255, 235, 200]); L.push([t.x - cx, t.y - cy - 20, 90, 200, 200, 235]); for (let y = 2; y < m.h; y += 5) L.push([(m.street - .5) * 16 - cx, y * 16 - cy, 46, 230, 190, 120]); if (this.ms.home === 'tv') L.push([20 * 16 - cx, 12 * 16 - cy, 60 + Math.sin(Game.time * 9) * 5, 120, 180, 255]); if (this.ms.home === 'cinema') L.push([12 * 16 - cx, 4 * 16 - cy, 130 + Math.sin(Game.time * 7) * 6, 150, 180, 230]); if (m.lanterns) for (let x = 20; x < 520; x += 66) L.push([x - cx, 64 - cy, 44, 255, 170, 70]); for (const a of m.acts) if (a.type === 'gear' && !p.gear[a.k] && this.alarm) L.push([a.x * 16 + 8 - cx, a.y * 16 + 6 - cy, 20, 200, 180, 90]); const v = Math.round(34 + amb * 175); drawLighting(c, `rgb(${v * .75 | 0},${v * .8 | 0},${Math.min(255, v + 40)})`, L); }
+    if (this.dimmed()) { const L = [], amb = this.lit ? .8 : m.dark, r = this.torch ? 96 : this.lit ? 170 : m.dark < .4 ? 52 : 70; L.push([p.x - cx, p.y - cy - 8, r, 255, 235, 200]); L.push([t.x - cx, t.y - cy - 20, 90, 200, 200, 235]); for (const q of [4.5, 9, 13]) L.push([(m.lotX + q) * 16 - cx, 4 * 16 - cy, 74, 235, 225, 200]); for (let y = 2; y < m.h; y += 5) L.push([(m.street - .5) * 16 - cx, y * 16 - cy, 46, 230, 190, 120]); if (this.ms.home === 'tv') L.push([20 * 16 - cx, 12 * 16 - cy, 60 + Math.sin(Game.time * 9) * 5, 120, 180, 255]); if (this.ms.home === 'cinema') L.push([12 * 16 - cx, 4 * 16 - cy, 130 + Math.sin(Game.time * 7) * 6, 150, 180, 230]); if (m.lanterns) for (let x = 20; x < 520; x += 66) L.push([x - cx, 64 - cy, 44, 255, 170, 70]); for (const a of m.acts) if (a.type === 'gear' && !p.gear[a.k] && this.alarm) L.push([a.x * 16 + 8 - cx, a.y * 16 + 6 - cy, 20, 200, 180, 90]); const v = Math.round(34 + amb * 175); drawLighting(c, `rgb(${v * .75 | 0},${v * .8 | 0},${Math.min(255, v + 40)})`, L); }
     if (m.rain) { c.globalAlpha = .4; for (let i = 0; i < 70; i++) { const x = (hash2(i, 1) * 700 - Game.time * 90) % VIEW.w, y = (hash2(i, 2) * 300 + Game.time * 420) % VIEW.h, wx = ((x + VIEW.w) % VIEW.w + cx) >> 4, wy = (y + cy) >> 4; if (OUTDOOR.has(m.at(wx, wy))) R(c, C.silver, (x + VIEW.w) % VIEW.w, y, 1, 5); } c.globalAlpha = 1; }
     // labels above everything
     for (const n of this.npcs) if (n.say > 0) bubble(c, n.line, n.x - cx, n.y - cy - 22, 100, 0);
@@ -252,7 +262,7 @@ class Phase1 {
   drawBike(c, x, y) { x = Math.round(x); y = Math.round(y); for (const d of [-6, 6]) { R(c, C.black, x + d - 3, y - 5, 6, 6); R(c, C.silver, x + d - 2, y - 4, 4, 4); } R(c, C.sky, x - 6, y - 6, 12, 2); R(c, C.sky, x + 4, y - 9, 2, 4); R(c, C.black, x + 3, y - 10, 5, 1); R(c, C.black, x - 6, y - 9, 5, 2); }
   /* arrows at the screen edge for things that are out of view */
   pointers(c, cx, cy) {
-    const m = this.map, p = this.p, pts = m.acts.filter(a => a.type === 'gear' && !p.gear[a.k]).map(a => [a.x * 16 + 8, a.y * 16 + 6, GEAR[a.k].icon]); if (!pts.length) pts.push([m.truck.x, m.truck.y - 20, 'hydrant']);
+    const m = this.map, p = this.p, pts = m.acts.filter(a => a.type === 'gear' && !p.gear[a.k]).map(a => [a.x * 16 + 8, a.y * 16 + 6, GEAR[a.k].icon]); if (!pts.length) pts.push(this.held.length || this.load.length ? [m.truck.x, m.truck.y - 20, 'hydrant'] : [m.rackAt[0] * 16, m.rackAt[1] * 16, 'ladder']);
     for (const [x, y, ic] of pts) {
       const sx = x - cx, sy = y - cy; if (sx > 8 && sx < VIEW.w - 8 && sy > 8 && sy < VIEW.h - 8) continue;
       const ex = clamp(sx, 14, VIEW.w - 14), ey = clamp(sy, 34, VIEW.h - 40); R(c, C.black, ex - 10, ey - 10, 20, 20); R(c, C.yellow, ex - 9, ey - 9, 18, 18); blit(c, icon(ic), ex, ey + 9);

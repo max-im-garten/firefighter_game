@@ -8,7 +8,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const UI = {
   mode: null, promptKey: '', toastT: 0, bannerT: 0, radioT: 0, phoneKey: '', objKey: '',
   hud(mode) {
-    this.mode = mode; const app = $('app'); app.classList.toggle('p2', mode === 'p2'); app.classList.toggle('ingame', !!mode); $('hud').hidden = !mode; $('panel').hidden = true; $('panel').innerHTML = ''; $('panel').className = '';
+    this.mode = mode; const app = $('app'); app.classList.toggle('p2', mode === 'p2'); app.classList.toggle('p3', mode === 'p3'); app.classList.toggle('ingame', !!mode); $('hud').hidden = !mode; $('panel').hidden = true; $('panel').innerHTML = ''; $('panel').className = '';
     for (const id of ['phone', 'obj', 'timer', 'gear', 'map', 'bars', 'tools', 'drive', 'mini', 'radio', 'banner']) $(id).hidden = true; $('toast').className = ''; this.prompt(null); this.toastT = this.bannerT = this.radioT = 0; this.phoneKey = this.objKey = this.barKey = this.toolKey = this.gearKey = '';
     if (mode === 'p1') $('gear').hidden = false; if (mode === 'p2') { $('map').hidden = false; $('drive').hidden = false; this.driveKey = ''; $('drive').innerHTML = [['lights', 'Lights', 'L'], ['siren', 'Siren', 'K'], ['horn', 'Horn', 'H']].map(b => `<button data-a="${b[0]}" class="${b[0]}">${b[1]}<small>${Input.touch ? '&nbsp;' : b[2]}</small></button>`).join(''); for (const b of $('drive').children) b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); Input.tap(b.dataset.a); }; }
     if (mode === 'p3') { $('obj').hidden = false; $('bars').hidden = false; $('tools').hidden = false; } this.touchUI();
@@ -58,22 +58,20 @@ const UI = {
   panel(html, cls = 'dim') { const p = $('panel'); p.hidden = false; p.className = cls; p.innerHTML = html; return p; },
   closePanel() { $('panel').hidden = true; $('panel').innerHTML = ''; },
 
-  /* loading the truck (phase 1) */
+  /* checking the load before driving off (phase 1) */
   openLoadout(g) {
-    const ids = missionItems(g.mi), ms = g.ms, tip = id => ms.rec.includes(id) ? '<em>Chief</em>' : Save.perk('hunch') && ms.useful.includes(id) ? '<em class="b2">Hunch</em>' : ''; this.lo = g;
-    const p = this.panel(`<div class="card px" id="load"><div class="row"><h2 class="grow">Load the truck</h2><div class="slots" id="slots"></div></div><div class="items">${ids.map(id => `<button class="item" data-id="${id}"><i style="width:0"></i>${img(id)}<b>${ITEMS[id].name}<small>${ITEMS[id].size} slot${ITEMS[id].size > 1 ? 's' : ''}</small></b>${g.mi < 9 || Save.perk('hunch') ? tip(id) : ''}</button>`).join('')}</div><p class="desc" id="ldesc">The clock is ticking! Tap what you want to take. The chief's picks are marked.</p><div class="row end"><button class="btn plain" id="lback">Back</button><button class="btn red" id="lgo">Drive off!</button></div></div>`, 'dim load');
-    for (const b of p.querySelectorAll('.item')) { b.onclick = () => { g.toggleItem(b.dataset.id); $('ldesc').textContent = ITEMS[b.dataset.id].desc; }; b.onpointerenter = () => { $('ldesc').textContent = ITEMS[b.dataset.id].desc; }; } $('lback').onclick = () => g.closeLoad(); $('lgo').onclick = () => g.depart(); this.refreshLoadout(g);
-  },
-  refreshLoadout(g) {
-    if (!$('load')) return; for (const b of $('panel').querySelectorAll('.item')) { const id = b.dataset.id, q = g.queue.includes(id); b.classList.toggle('on', g.load.includes(id) || g.preload.includes(id)); b.classList.toggle('que', q); b.firstChild.style.width = g.loading && g.loading.id === id ? g.loading.t * 100 + '%' : '0'; } const u = g.used(); let s = ''; for (let i = 0; i < g.capacity; i++) s += `<i class="${i < u ? 'f' : ''}"></i>`; if ($('slots').innerHTML !== s) $('slots').innerHTML = s; $('lgo').disabled = g.queue.length > 0; $('lgo').textContent = g.queue.length ? 'Loading...' : 'Drive off!';
+    const miss = g.mi < 9 || Save.perk('hunch') ? g.ms.rec.filter(id => !g.load.includes(id) && !g.preload.includes(id)) : [], u = g.used(); let s = ''; for (let i = 0; i < g.capacity; i++) s += `<i class="${i < u ? 'f' : ''}"></i>`;
+    const it = (id, fix) => `<button class="item on" ${fix ? 'disabled' : `data-id="${id}"`}>${img(id)}<b>${ITEMS[id].name}<small>${fix ? 'always on board' : 'tap to take it off'}</small></b></button>`;
+    const p = this.panel(`<div class="card px" id="load"><div class="row"><h2 class="grow">On the truck</h2><div class="slots" id="slots">${s}</div></div><div class="items">${g.preload.map(i => it(i, 1)).join('')}${g.load.map(i => it(i)).join('') || (g.preload.length ? '' : '<p>Nothing yet. The equipment is in the station.</p>')}</div>${miss.length ? `<p class="desc">The chief would also take: ${miss.map(id => ITEMS[id].name).join(', ')}</p>` : ''}<div class="row end"><button class="btn plain" id="lback">Get more</button><button class="btn red" id="lgo">Drive off!</button></div></div>`, 'dim load');
+    for (const b of p.querySelectorAll('[data-id]')) b.onclick = () => g.unload(b.dataset.id); $('lback').onclick = () => g.closeLoad(); $('lgo').onclick = () => g.depart();
   },
   closeLoadout() { if ($('load')) this.closePanel(); },
 
-  /* equipment on site (phase 3) */
+  /* radio for forgotten equipment (phase 3) */
   openTruck(g) {
-    const btn = (id, st) => `<button class="item ${st ? 'held' : 'on'}" data-id="${id}">${img(id)}<b>${ITEMS[id].name}<small>${st ? (WORN.includes(id) ? 'wearing – tap to put back' : 'carrying – tap to put back') : WORN.includes(id) ? 'tap to put on' : 'tap to take'}</small></b></button>`; const have = g.stock.concat(g.hands, Object.keys(g.worn), g.placed.map(q => q.kind), g.backup.map(b => b.id)), rest = missionItems(g.mi).filter(id => !have.includes(id) && !(id === 'hydrant' && g.endless));
-    const p = this.panel(`<div class="card px" id="truckp"><div class="row"><h2 class="grow">Equipment</h2><button class="btn red" id="tclose">Go!</button></div><p>You can carry ${g.maxHands} tools. Things you wear do not count.</p><div class="items">${g.hands.map(i => btn(i, 1)).join('')}${Object.keys(g.worn).map(i => btn(i, 1)).join('')}${g.stock.map(i => btn(i, 0)).join('') || ''}</div>${rest.length ? `<h3>Forgot something? Radio for it</h3><p>Takes about 20 seconds and costs 10 coins each.</p><div class="items">${rest.map(id => `<button class="item" data-call="${id}">${img(id)}<b>${ITEMS[id].name}</b></button>`).join('')}</div>` : ''}${g.backup.length ? `<p class="desc">On its way: ${g.backup.map(b => ITEMS[b.id].name).join(', ')}</p>` : ''}<p class="desc" id="tdesc">Time runs slowly while you choose.</p></div>`, 'dim truck');
-    for (const b of p.querySelectorAll('[data-id]')) { b.onclick = () => g.takeItem(b.dataset.id); b.onpointerenter = () => { $('tdesc').textContent = ITEMS[b.dataset.id].desc; }; } for (const b of p.querySelectorAll('[data-call]')) { b.onclick = () => g.callBackup(b.dataset.call); b.onpointerenter = () => { $('tdesc').textContent = ITEMS[b.dataset.call].desc; }; } $('tclose').onclick = () => g.closeTruck();
+    const have = g.stock.concat(g.hands, Object.keys(g.worn), g.placed.map(q => q.kind), g.backup.map(b => b.id)), rest = missionItems(g.mi).filter(id => !have.includes(id) && !(id === 'hydrant' && g.endless));
+    const p = this.panel(`<div class="card px" id="truckp"><div class="row"><h2 class="grow">Forgot something?</h2><button class="btn red" id="tclose">Close</button></div><p>Radio for it. It takes about 20 seconds and costs 10 coins each.</p><div class="items">${rest.map(id => `<button class="item" data-call="${id}">${img(id)}<b>${ITEMS[id].name}</b></button>`).join('') || '<p>You have everything the station owns.</p>'}</div>${g.backup.length ? `<p class="desc">On its way: ${g.backup.map(b => ITEMS[b.id].name).join(', ')}</p>` : ''}<p class="desc" id="tdesc">Time runs slowly while you choose.</p></div>`, 'dim truck');
+    for (const b of p.querySelectorAll('[data-call]')) { b.onclick = () => g.callBackup(b.dataset.call); b.onpointerenter = () => { $('tdesc').textContent = ITEMS[b.dataset.call].desc; }; } $('tclose').onclick = () => g.closeTruck();
   },
   closeTruck() { if ($('truckp')) this.closePanel(); },
 
