@@ -7,17 +7,21 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 *Remarks:*
 
 - Driving: show all obstacles on the map. Orange for the ones you can pass, red for the ones you cannot pass, like the construction site that blocks the whole road. Reveal them when the truck gets close. (23 December 2026)
+- Hose: when you put it down, it keeps the state it had in your hands. Water on stays on, water off stays off. (23 December 2026)
 
 *What the code does today (nothing changed):*
 
 - Jams, delivery vans, one-lane roadworks and people on the road are on the map from the start. A jam is red, the others are orange.
 - Full road blocks are only on the map with the Navigation upgrade, and there they are orange. Without it you see them only on the road.
 - To adapt with it: the radio message "Traffic jam on your route, marked red on the map", and what the Navigation upgrade is still good for (its best route already avoids road blocks that you have not seen yet).
+- Hose: a hose end on the floor always runs as long as its other end has water (`stepEnds`). You can only lay it down while the water is off (`hoseActs`), and picking it up always starts with the water off.
 
 *To decide in the plan:*
 
 - A jam opens with the siren. Is it orange then, because you can pass it?
 - How close is close, and does an obstacle stay on the map once you have seen it?
+- Hose: does the same go for picking it up, so a running hose keeps running in your hands? And does a hose on the floor keep its strength (soft, normal, full)?
+- Hose at a pump: laid down with the water off, the pump waits and does not empty the cellar. Is there a way to turn on a hose that lies on the floor, or do you pick it up for that? The training level for the pump and its hints need a check.
 
 *Open points from development:*
 
