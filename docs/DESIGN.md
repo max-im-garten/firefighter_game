@@ -41,6 +41,7 @@ Plain JavaScript without any library. Files are loaded in order by `index.html`.
 | `src/homes.js` | The twelve places where the alarm catches you |
 | `src/sites.js` | The twelve sites: building, people, goals, tips |
 | `src/phase1.js`, `phase2.js`, `phase3.js` | Rules and drawing of each phase |
+| `src/training.js` | The training yard: one small level per item, with instructions, steps and hints |
 | `src/sim.js` | Fire, smoke and water |
 | `src/gfx.js`, `font.js`, `audio.js` | All pictures and sounds, made in code |
 | `src/ui.js`, `screens.js`, `main.js` | Menus, station, results, input, start |
@@ -56,6 +57,7 @@ node tests/play.mjs site barn # play only one site
 node tests/burn.mjs           # how each fire grows if nobody helps
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
 node tests/roads.mjs          # every obstacle: blocked without the signal, open with it
+node tests/train.mjs          # all 20 training levels: a bot finishes each one, and none finishes by itself
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/realtime.mjs       # one mission in real time, with saving
