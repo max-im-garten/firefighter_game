@@ -525,7 +525,7 @@ class Phase3 {
      They take the way you took (v.trail), also over ladders and stairs. They stop at smoke, fire, deep water and at jumps and say why. */
   canLeash(v) { return this.site.follow && ['goat', 'pig', 'dog'].includes(v.kind) && !v.ko; }
   canFollow(v) { return this.site.follow && !v.animal && !v.ko && !v.injured && !v.trapped; }
-  startFollow(v) { v.trail = []; v.on = 0; v.why = null; v.whyT = 0; v.say = v.yes || rnd.pick([$t('I am right behind you!'), $t('Lead the way!'), $t('Okay, I will follow you.')]); v.sayT = 2; Sound.play('msg'); }
+  startFollow(v) { const no = v.wont && v.wont(this, { x: v.x, y: v.y }); if (no) { v.say = no; v.sayT = 3; Sound.play('bad'); return; } /* too afraid: v.wont says why */ v.trail = []; v.on = 0; v.why = null; v.whyT = 0; v.say = v.yes || rnd.pick([$t('I am right behind you!'), $t('Lead the way!'), $t('Okay, I will follow you.')]); v.sayT = 2; Sound.play('msg'); }
   /* can somebody walk from a to b without jumping? returns the way or null */
   walkable(ax, ay, bx, by) { const way = [], n = Math.ceil(Math.abs(bx - ax) / 2), d = sign(bx - ax); let y = ay; for (let k = 1; k <= n; k++) { const x = k === n ? bx : ax + d * 2 * k; y = this.stand(x, y); if (y === null) return null; way.push({ x, y }); } return Math.abs(y - by) < 5 ? way : null; }
   danger(x, y) { // why nobody without gear would go there
