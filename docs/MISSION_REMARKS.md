@@ -4,7 +4,20 @@ Remarks from playtesting, collected for the bigger pass on the missions. **Only 
 
 ## All missions
 
-*Remarks:* none yet.
+*Remarks:*
+
+- Driving: show all obstacles on the map. Orange for the ones you can pass, red for the ones you cannot pass, like the construction site that blocks the whole road. Reveal them when the truck gets close. (23 December 2026)
+
+*What the code does today (nothing changed):*
+
+- Jams, delivery vans, one-lane roadworks and people on the road are on the map from the start. A jam is red, the others are orange.
+- Full road blocks are only on the map with the Navigation upgrade, and there they are orange. Without it you see them only on the road.
+- To adapt with it: the radio message "Traffic jam on your route, marked red on the map", and what the Navigation upgrade is still good for (its best route already avoids road blocks that you have not seen yet).
+
+*To decide in the plan:*
+
+- A jam opens with the siren. Is it orange then, because you can pass it?
+- How close is close, and does an obstacle stay on the map once you have seen it?
 
 *Open points from development:*
 
