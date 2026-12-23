@@ -75,3 +75,4 @@ label.opt { display: grid; grid-template-columns: 11em 1fr; gap: 10px; align-ite
 #rotate { pointer-events: none; }
 @media (orientation: portrait) and (max-width: 700px) { .ingame.p3 #tc { top: calc(var(--ch) + 112px); left: 50%; width: 94%; } .ingame.p3 #rotate { bottom: 226px; } .ingame.p3:has(#radio:not([hidden])) #rotate { display: none; } }
 .touching #tools .flow { display: none; } /* the button next to it shows it already */
+.pad #panel :focus { outline: 4px solid var(--yellow); outline-offset: 2px; box-shadow: 0 0 0 7px var(--line); } .note { font-size: .9em; opacity: .8; }

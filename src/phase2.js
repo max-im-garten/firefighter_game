@@ -113,10 +113,10 @@ class Phase2 {
     for (const o of this.obst) if (o.kind === 'gate' && Math.abs(o.x - x) < 90 && Math.abs(o.y - y) < 90) for (const [px, py] of this.noseTail(x, y, a)) { const [al, sd] = this.local(o, px, py); if ((Math.abs(al) < 28 && sd > -40 && sd < -3) || (o.open < .8 && Math.abs(al + 34) < 5 && sd > -4)) return true; } return false;
   }
   updateObstacles(dt) {
-    const t = this.tr, R0 = 160 * (1 + .3 * Save.up('siren')), fast = 1 + .5 * Save.up('siren'), tell = (o, s, key) => { if (this.told[o.kind] || this.t < 2) return; this.told[o.kind] = 1; UI.toast(s + (Input.touch ? '' : ' (' + key + ')'), 4.5); };
+    const t = this.tr, R0 = 160 * (1 + .3 * Save.up('siren')), fast = 1 + .5 * Save.up('siren'), tell = (o, s, ...act) => { if (this.told[o.kind] || this.t < 2) return; this.told[o.kind] = 1; UI.toast(s + (Input.touch ? '' : ' (' + act.map(key).join(' / ') + ')'), 4.5); };
     for (const o of this.obst) {
       const d = dist(o.x, o.y, t.x, t.y); if (d > 420) continue;
-      if (d < 230) { if (o.kind === 'jam' && !t.siren) tell(o, $t('Traffic jam! Turn on the siren and they open a lane in the middle.'), 'K'); if (o.kind === 'van') tell(o, $t('A delivery van blocks your lane. Honk, or squeeze past it.'), 'H'); if (o.kind === 'gate' && !t.lights) tell(o, $t('One-lane roadworks. With blue lights the worker opens the barrier.'), 'L'); if (o.kind === 'people' && !t.siren) tell(o, $t('People on the road! Siren or horn, and they step aside.'), 'K / H'); }
+      if (d < 230) { if (o.kind === 'jam' && !t.siren) tell(o, $t('Traffic jam! Turn on the siren and they open a lane in the middle.'), 'siren'); if (o.kind === 'van') tell(o, $t('A delivery van blocks your lane. Honk, or squeeze past it.'), 'horn'); if (o.kind === 'gate' && !t.lights) tell(o, $t('One-lane roadworks. With blue lights the worker opens the barrier.'), 'lights'); if (o.kind === 'people' && !t.siren) tell(o, $t('People on the road! Siren or horn, and they step aside.'), 'siren', 'horn'); }
       const loud = d < R0 && (t.siren || t.horn > 0 || (o.kind === 'gate' && t.lights));
       if (o.kind === 'gate') { o.heard = loud ? o.heard + dt : 0; const under = d < 75; if (o.heard > .5 && !o.go) { o.go = true; o.say = 1.6; o.line = $t('Go, go, go!'); Sound.play('ok'); } else if (!loud && !under) o.go = false; if (!o.go && !loud && d < 120 && !(o.say > -3)) { o.say = 1.6; o.line = $t('Please wait for green.'); } o.open = clamp(o.open + (o.go || under && o.open > .8 ? dt * 2.2 : -dt * 1.5), 0, 1); o.say = (o.say ?? -4) - dt; }
       if (o.kind === 'people') { if (loud) o.hush = 1.4; o.hush = (o.hush || 0) - dt; const start = o.on || d < 250; if (start) o.on = true; let first = true;
@@ -133,7 +133,7 @@ class Phase2 {
   }
   dirAng(d) { return d * Math.PI / 2; }
   carPos(k) { const D = DIRS[k.d]; return [(k.cx + .5) * CS + D[0] * k.s - D[1] * k.off, (k.cy + .5) * CS + D[1] * k.s + D[0] * k.off]; }
-  enter() { Sound.music('drive'); UI.hud('p2'); UI.banner($t('To the site!'), this.ms.addr, 2); UI.phoneShow(this.ms, this.ms.info.length, false); UI.setTimer(0, this.par); UI.minimap(this); if (this.mi === 0) UI.toast(Input.touch ? $t('Drag the stick in the direction you want to drive. Turn on lights and siren!') : $t('Drive with WASD or arrows. L = blue lights, K = siren, H = horn.'), 6); }
+  enter() { Sound.music('drive'); UI.hud('p2'); UI.banner($t('To the site!'), this.ms.addr, 2); UI.phoneShow(this.ms, this.ms.info.length, false); UI.setTimer(0, this.par); UI.minimap(this); if (this.mi === 0) UI.toast(byDevice($t('Drive with WASD or arrows. L = blue lights, K = siren, H = horn.'), $t('Drag the stick in the direction you want to drive. Turn on lights and siren!'), $t('Drive with the left stick. {lights}: lights, {siren}: siren, {horn}: horn.', KEYS[Pad.kind])), 6); }
   exit() { Sound.stopLoops(); UI.prompt(null); UI.minimap(null); }
 
   surface(x, y) { // 0 blocked, 1 road, 2 kerb, 3 grass

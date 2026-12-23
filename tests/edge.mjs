@@ -35,7 +35,7 @@ const r = await pg.evaluate(([n, idle]) => {
     const pic = z => { const [cv, c] = mkCanvas(60, 60); c.translate(30 - 300, 50 - 232); z.drawPlayer(c); return c.getImageData(0, 0, 60, 60).data.join(); }; o.hidden = Object.keys(ITEMS).filter(id => { const z = start(0, [id]); z.p.x = 300; z.p.y = 232; z.p.ground = true; const a = pic(z); z.takeItem(id); return pic(z) === a; }).join(); }
   g = start(1, ['blanket']); g.takeItem('blanket'); g.closeTruck(); g.p.x = 521; g.p.face = -1; go(.1); g.deploy('blanket'); o.blanket = !!g.busy && g.p.face === 1;
   // the cat: a treat from the ground must not bring him down, on his branch he comes to you, and only Mia takes him
-  g = start(0, ['treats']); g.takeItem('treats'); g.closeTruck(); const cat = g.vict[0]; g.p.x = 440; go(.2); for (let i = 0; i < 4; i++) { g.deploy('treats'); go(3); } o.catUp = cat.y < 110 && !cat.safe; g.p.x = 440; g.p.y = 104; cat.x = 480; go(2.5); o.catCome = Math.abs(cat.x - g.p.x) < 18 && Math.abs(cat.y - g.p.y) < 6;
+  g = start(0, ['treats']); g.takeItem('treats'); g.closeTruck(); const cat = g.vict[0]; g.p.x = 440; go(.2); for (let i = 0; i < 4; i++) { g.deploy('treats'); go(3); } o.catUp = cat.y < 110 && !cat.safe; g.p.x = 440; g.p.y = 104; g.p.face = 1; cat.x = 486; g.deploy('treats'); go(2); o.catCome = !!cat.eat && Math.abs(cat.y - g.p.y) < 6;
   g.carry = cat; cat.held = true; g.p.x = 110; g.p.y = 232; go(.5); o.truckNo = !cat.safe; g.p.x = 338; go(.3); o.miaYes = !!cat.safe && Math.abs(cat.x - 344) < 20;
   }
   // nobody plays: does anything end well by itself?

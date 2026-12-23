@@ -45,6 +45,18 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 - **The hose** lies where you walked and is reeled in when you walk back.
 - **Wrong tool, real trouble:** water on burning grease explodes, water on chemicals makes toxic fumes, and water near live power gives a shock.
 
+**Smoke and people.** People in a dark room can be reached as soon as the air is clear from the floor to head height (`lowSmoke`). Smoke may stay under the ceiling.
+
+**Thermal camera.** `drawHeat` draws an infrared picture over the scene: flames, embers, hot air, people and animals (`Heat` recolours their figures). The smoke itself stays as thick as it is.
+
+**Wrong tool first.** In the training levels for axe, foam, CO2 and hydrant you start without the right tool. After you have seen why it is needed, `g.bring(id, text)` puts it on the sheet and Theo explains.
+
+**Animals.** `panicAI` runs away, always faster than the player; crouching you can sneak up. A thrown treat lies on the ground (`updateTreats`), animals on the same level come and eat, and only then (or when they stand still) you can catch them. Small ones are carried, goats, pigs and dogs walk on a leash (training only so far).
+
+**Traffic.** `traffic()` sends cars from the right. A hit takes a third of the health from you and the person with you (`carHit`). With cones the cars queue up behind them.
+
+**Controller.** `src/pad.js` presses the same actions as the keyboard. `key(action)` gives the name of the key or button in use, `byDevice(keys, touch, controller)` picks one of three texts.
+
 ## Code
 
 Plain JavaScript without any library. Files are loaded in order by `index.html`.
@@ -70,6 +82,7 @@ node tests/maps.mjs           # every home and every address can be reached
 node tests/play.mjs full      # play all 12 missions from alarm to finish
 node tests/play.mjs site barn # play only one site
 node tests/burn.mjs           # how each fire grows if nobody helps
+node tests/pad.mjs            # a pretend controller: menus, labels, aiming, shoulder buttons
 node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
 node tests/roads.mjs          # every obstacle: blocked without the signal, open with it
 node tests/train.mjs          # all 20 training levels: a bot finishes each one, and none finishes by itself

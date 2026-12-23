@@ -31,7 +31,22 @@ function sprite(key, w, h, draw, outline = C.black) {
   s = { cv, w: w + 2, h: h + 2 }; spriteCache.set(key, s); return s;
 }
 /* blit a sprite; (x, y) is where its bottom centre goes */
+/* only the outline of a picture: shows where something belongs */
+const outlines = new Map(); function outline(s, col) {
+  const id = col + s.w; let m = outlines.get(s); if (!m) outlines.set(s, m = {}); if (m[id]) return m[id]; const { w, h } = s, [cv, c] = mkCanvas(w, h), D = s.cv.getContext('2d').getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && D[(y * w + x) * 4 + 3] > 99;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y) && !(on(x - 1, y) && on(x + 1, y) && on(x, y - 1) && on(x, y + 1))) R(c, col, x, y); return m[id] = { cv, w, h };
+}
+/* warm bodies in the thermal camera: the same figure, bare skin hottest and cooler towards the outline */
+const Heat = {
+  on: false, map: new WeakMap(),
+  of(s) {
+    let h = this.map.get(s); if (h) return h; const { w, h: H } = s, [cv, c] = mkCanvas(w, H), im = s.cv.getContext('2d').getImageData(0, 0, w, H), D = im.data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < H && D[(y * w + x) * 4 + 3] > 99, col = ['#5f187f', '#b73779', '#f8765c', '#fdd35a', '#fff3a8', '#ffffff'].map(hexRGB), out = c.createImageData(w, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) if (on(x, y)) { let d = 1; for (; d < 5; d++) if (!on(x - d, y) || !on(x + d, y) || !on(x, y - d) || !on(x, y + d)) break; const o = (y * w + x) * 4, r = D[o], g = D[o + 1], b = D[o + 2], skin = r > 150 && r - b > 40 && g > 90 && r - g > 24 && r - g < 110, q = col[skin ? 4 + (d > 1) : Math.min(d, 3)]; /* bare skin is warmest, clothes and fur hide some of it */ out.data[o] = q[0]; out.data[o + 1] = q[1]; out.data[o + 2] = q[2]; out.data[o + 3] = 255; }
+    c.putImageData(out, 0, 0); h = { cv, w, h: H }; this.map.set(s, h); return h;
+  },
+};
 function blit(c, s, x, y, flip = false, alpha = 1) {
+  if (Heat.on) s = Heat.of(s);
   x = Math.round(x - s.w / 2); y = Math.round(y - s.h + 1);
   if (alpha !== 1) c.globalAlpha = alpha;
   if (flip) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.cv, 0, 0); c.restore(); } else c.drawImage(s.cv, x, y);
@@ -168,14 +183,18 @@ const catSprite = pose => sprite('cat' + pose, 16, 12, c => {
   else if (pose === 'scared') { R(c, o, 2, 4, 9, 5); R(c, o, 3, 3, 6, 1); R(c, o, 10, 2, 5, 5); R(c, o, 10, 0, 1, 2); R(c, o, 14, 0, 1, 2); R(c, d, 4, 3, 1, 4); R(c, d, 7, 3, 1, 4); R(c, o, 2, 9, 1, 3); R(c, o, 5, 9, 1, 3); R(c, o, 8, 9, 1, 3); R(c, o, 10, 9, 1, 3); R(c, o, 0, 0, 2, 6); R(c, C.yellow, 11, 3, 1, 2); R(c, C.yellow, 13, 3, 1, 2); R(c, C.hot, 12, 5, 2, 1); }
   else { const f = pose === 'walk1' ? 1 : 0; R(c, o, 2, 4, 9, 4); R(c, o, 10, 1, 5, 5); R(c, o, 10, 0, 1, 1); R(c, o, 14, 0, 1, 1); R(c, d, 4, 4, 1, 3); R(c, d, 7, 4, 1, 3); R(c, o, 2 + f, 8, 2, 4); R(c, o, 5 - f, 8, 2, 4); R(c, o, 8 + f, 8, 2, 4); R(c, o, 0, 1, 2, 4); R(c, C.lime, 13, 3); R(c, C.white, 9, 6, 2, 2); }
 });
-const animal = (kind, f = 0) => sprite('an' + kind + f, 22, 16, c => {
+const drawAnimal = (c, kind, f) => {
   if (kind === 'goat') { R(c, C.white, 3, 5, 12, 6); R(c, C.white, 14, 1, 5, 6); R(c, C.tan, 15, -0, 1, 2); R(c, C.tan, 18, 0, 1, 2); R(c, C.black, 17, 3); R(c, C.silver, 16, 7, 2, 3); R(c, C.silver, 3 + f, 11, 2, 5); R(c, C.silver, 7 - f, 11, 2, 5); R(c, C.silver, 12 + f, 11, 2, 5); }
   if (kind === 'pig') { R(c, C.pink, 2, 5, 14, 8); R(c, C.pink, 14, 4, 6, 6); R(c, C.mauve, 19, 7, 2, 2); R(c, C.black, 17, 6); R(c, C.mauve, 15, 3, 2, 2); R(c, C.mauve, 3 + f, 13, 2, 3); R(c, C.mauve, 12 - f, 13, 2, 3); R(c, C.mauve, 1, 6, 1, 2); R(c, C.yellow, 13, 9, 1, 2); }
   if (kind === 'dog') { R(c, C.brown, 3, 6, 11, 5); R(c, C.brown, 13, 2, 6, 5); R(c, C.dbrown, 12, 3, 2, 5); R(c, C.black, 17, 4); R(c, C.black, 19, 5, 1, 1); R(c, C.brown, 4 + f, 11, 2, 5); R(c, C.brown, 11 - f, 11, 2, 5); R(c, C.brown, 1, 3 + f, 2, 4); R(c, C.red, 12, 7, 3, 1); }
   if (kind === 'guinea') { R(c, C.white, 6, 11, 10, 5); R(c, C.brown, 6, 11, 4, 4); R(c, C.brown, 13, 11, 3, 2); R(c, C.black, 14, 12); }
   if (kind === 'parrot') { R(c, C.lime, 8, 4, 5, 8); R(c, C.red, 8, 2, 5, 4); R(c, C.amber, 13, 4, 2, 2); R(c, C.black, 11, 4); R(c, C.sky, 7, 7, 3, 7); R(c, C.dbrown, 9, 12, 1, 2); }
   if (kind === 'duck') { R(c, C.yellow, 5, 9, 8, 5); R(c, C.yellow, 11, 5, 5, 5); R(c, C.flame, 16, 8, 2, 1); R(c, C.black, 14, 6); R(c, C.flame, 7 + f, 14, 2, 2); }
-});
+};
+const animal = (kind, f = 0) => sprite('an' + kind + f, 22, 16, c => drawAnimal(c, kind, f));
+/* the same animal with its head down at the food */
+const animalEats = (kind, f = 0) => kind === 'cat' ? sprite('catE' + f, 16, 12, c => { const o = C.flame, d = C.rust; R(c, o, 2, 4, 9, 4); R(c, o, 10, 6 + f, 5, 5); R(c, o, 10, 5 + f, 1, 1); R(c, o, 14, 5 + f, 1, 1); R(c, d, 4, 4, 1, 3); R(c, d, 7, 4, 1, 3); for (const x of [2, 5, 8]) R(c, o, x, 8, 2, 4); R(c, o, 0, 0, 2, 5); R(c, C.lime, 13, 8 + f); })
+  : sprite('ane' + kind + f, 22, 16, c => { const [t, q] = mkCanvas(22, 16), hx = { goat: 14, pig: 14, dog: 12, guinea: 13, parrot: 8, duck: 11 }[kind], down = { goat: 6, pig: 3, dog: 7, guinea: 0, parrot: 4, duck: 5 }[kind] + f; drawAnimal(q, kind, 0); c.drawImage(t, 0, 0, hx, 16, 0, 0, hx, 16); c.drawImage(t, hx, 0, 22 - hx, 16, hx, down, 22 - hx, 16); });
 
 /* ---------- vehicles ---------- */
 const truckSide = (open, lightF) => sprite('truckS' + open + lightF, 104, 46, c => {
@@ -254,7 +273,7 @@ const ICONS = {
   absorb: 'sand 4 4 9 11;white 5 5 2 8;brown 4 2 9 2;green 7 8 4 3;tan 2 14 13 1;tan 1 15 14 1',
   evac: 'amber 0 10 16 1;white 2 6 10 4;skin 12 5 3 4;dbrown 13 4 2 2;red 5 6 2 4;dark 2 11 1 4;dark 13 11 1 4',
   medkit: 'white 2 5 12 9;silver 2 12 12 2;red 7 6 2 6;red 5 8 6 2;dark 6 3 4 2',
-  treats: 'amber 4 3 8 11;yellow 5 4 2 8;red 4 3 8 2;flame 6 8 4 3;flame 10 7 2 5;black 7 9 1 1',
+  treats: 'amber 4 3 8 11;yellow 5 5 1 8;red 4 3 8 2;dbrown 6 10 4 3;dbrown 5 8 1 2;dbrown 7 7 1 2;dbrown 9 7 1 2;dbrown 10 9 1 2',
   hazmat: 'yellow 4 2 8 13;amber 4 13 8 2;dark 5 4 6 4;cyan 6 5 4 1;yellow 2 8 2 5;yellow 12 8 2 5;slate 5 15 2 1;slate 9 15 2 1',
   thermal: 'dark 2 4 9 8;slate 3 5 7 6;hot 5 7 3 3;yellow 6 8 1 1;black 11 6 4 4;dark 4 12 4 3',
   cones: 'flame 6 1 3 3;white 5 4 5 2;flame 4 6 7 3;white 4 9 7 2;flame 3 11 9 2;rust 1 13 13 2',

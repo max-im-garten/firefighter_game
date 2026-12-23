@@ -43,8 +43,8 @@ const Input = {
   release(a) { this.held[a] = false; },
   tap(a) { this.hit[a] = true; },
   axis() {
-    let x = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0) + this.stick.x;
-    let y = (this.held.down ? 1 : 0) - (this.held.up ? 1 : 0) + this.stick.y;
+    let x = (this.held.right ? 1 : 0) - (this.held.left ? 1 : 0) + this.stick.x + Pad.stick.x;
+    let y = (this.held.down ? 1 : 0) - (this.held.up ? 1 : 0) + this.stick.y + Pad.stick.y;
     const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
     return { x, y };
   },
@@ -81,7 +81,7 @@ const Game = {
     Input.clear(); this.shake = 0; this.scene = s;
     if (s.enter) s.enter();
   },
-  bump(v) { if (Save.data.opt.shake) this.shake = Math.min(10, Math.max(this.shake, v)); },
+  bump(v) { if (Save.data.opt.shake) Pad.rumble(v); if (Save.data.opt.shake) this.shake = Math.min(10, Math.max(this.shake, v)); },
   tick(dt) {
     this.time += dt; this.shake = Math.max(0, this.shake - dt * 14);
     if (this.scene && this.scene.update) this.scene.update(dt);

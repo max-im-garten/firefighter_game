@@ -4,6 +4,8 @@ const { chromium } = createRequire(import.meta.url)('playwright'), root = join(d
 const setup = () => {
   Game.manual = true; UI.wipe = f => { Game.paused = false; f(); }; Save.data = Save.fresh(); const B = Bot;
   const safe = function* (v) { for (let n = 0; n < 900 && !v.safe; n++) yield; if (!v.safe) throw Error(v.name + ' is not safe'); }, fetch = function* (v, re = /^(Carry|Pick up|Talk to) /) { yield* B.walk(v.x - 6); yield* B.use(re); yield* B.home3(v); }, clear = function* (f, s, what) { for (let n = 0; n < s * 60 && !f(); n++) yield; if (!f()) throw Error('waited in vain: ' + what); };
+  /* the wrong thing first: spray water at (x, y) until Theo steps in */
+  const wrong = function* (g, x, y) { yield* B.sel('hose'); for (let n = 0; n < 60 * 25 && !g.site.flags.tried; n++) { Input.mouse.down = Input.mouse.moved = true; Input.mouse.x = x - g.cam; Input.mouse.y = y; yield; } Input.mouse.down = false; if (!g.site.flags.tried) throw Error('Theo does not step in'); while (!g.p.ground) yield; };
   window.TB = {
     *hose(g) {
       yield* B.truck('hose'); const T = g.site.towers, set = function* (f) { while (g.flow !== f) { if (f > g.flow) Input.wheel = 1; else Input.tap('flow'); yield; yield; } };
@@ -25,24 +27,42 @@ const setup = () => {
       const [kid, dad, gran] = g.vict; if (g.canFollow(dad) || g.canFollow(gran)) throw Error('injured people walk'); yield* fetch(kid); yield* fetch(dad);
       yield* B.stairs(338, 386, 184); yield* B.walk(gran.x - 6); yield* B.use(/Carry/); yield* B.stairs(386, 338, 232); yield* B.home3(gran);
     },
-    *axe(g) { yield* B.truck('axe'); yield* B.walk(256); { const d = g.site.doors[0]; g.p.face = 1; Input.mouse.live = false; Input.tap('use'); for (let n = 0; n < 60; n++) yield; if (!d.locked || d.hits) throw Error('E opened the door'); while (d.locked) { Input.press('fire'); yield; } Input.release('fire'); } yield* B.walk(345); g.p.face = 1; for (let n = 0; n < 900 && g.p.x < 385; n++) { B.hold('right', 'fire'); yield; } yield* fetch(g.vict[0]); },
+    *axe(g) {
+      const d = g.site.doors[0], cut = g.cut; if (g.sheet.length) throw Error('the axe is there too early'); yield* B.walk(256); g.p.face = 1; Input.mouse.live = false; yield* B.use(/Force the door/); if (!g.site.flags.tried || !/found the axe/.test(g.crew[0].say)) throw Error('Theo does not bring the axe');
+      yield* B.truck('axe'); yield* B.walk(256); g.p.face = 1; Input.tap('use'); for (let n = 0; n < 60; n++) yield; if (!d.locked || d.hits) throw Error('E opened the door'); while (d.locked) { Input.press('fire'); yield; } Input.release('fire');
+      yield* B.walk(345); g.p.face = 1; let k = 0; g.cut = (...a) => { const r = cut.apply(g, a); if (r) k++; return r; }; for (let n = 0; n < 900 && g.p.x < 385; n++) { B.hold('right', 'fire'); yield; } if (k < 5 || k > 10) throw Error(`rubble: ${k} swings`); yield* fetch(g.vict[0]);
+    },
     *medkit(g) { yield* B.truck('medkit'); yield* B.walk(260); Input.press('fire'); yield; yield; Input.release('fire'); yield* B.busy(); yield* B.walk(g.vict[0].x - 6); yield* B.use(/first aid/); yield* B.busy(); yield* B.use(/Carry|Talk to/); yield* B.home3(g.vict[0]); },
     *blanket(g) { yield* B.truck('blanket'); yield* B.walk(330); g.p.face = 1; yield* B.deploy('blanket'); yield* B.walk(420); g.p.face = 1; yield* B.deploy('blanket'); },
-    *foam(g) { yield* B.truck('foam'); yield* B.walk(290); yield* B.fight([290, 300, 320, 350, 380], { tool: 'foam', max: 60 }); yield* B.walk(g.sheet[0].x); yield* B.use(/Put back/); },
-    *co2(g) { yield* B.truck('co2'); yield* B.walk(296); yield* B.fight([296, 288, 304], { tool: 'co2', max: 60 }); },
-    *hydrant(g) { yield* B.truck('hydrant', 'hose'); yield* B.walk(232); yield* B.use(/Connect/); yield* B.fight([280, 310, 330], { max: 80 }); },
+    *foam(g) {
+      yield* B.truck('hose'); yield* B.walk(280); const n0 = g.sim.count(M.oil); yield* wrong(g, 356, 229); if (g.sim.count(M.oil) < n0 + 6) throw Error('water did not spread the fire');
+      yield* B.truck('foam'); yield* B.walk(280); yield* B.fight([280, 300, 320, 350, 380, 400], { tool: 'foam', max: 60 }); yield* B.walk(g.sheet.find(q => q.id === 'foam').x); yield* B.use(/Put back/);
+    },
+    *co2(g) { yield* B.truck('hose'); yield* B.walk(280); const n0 = g.sim.burning; yield* wrong(g, 324, 210); for (let n = 0; n < 60; n++) yield; if (g.sim.burning <= n0 + 5) throw Error('the shock did not spread the fire'); yield* B.truck('co2'); yield* B.walk(296); yield* B.fight([296, 288, 304, 310], { tool: 'co2', max: 60 }); },
+    *hydrant(g) {
+      yield* B.truck('hose'); yield* B.walk(230, { until: () => g.sayT > 0 }); if (!/Too hot/.test(g.say)) throw Error('you can walk past the small fire'); g.setFlow(0); B.only = x => x < 57; yield* B.walk(160); yield* B.fight([160, 170, 180], { max: 60, done: () => g.site.flags.way }); B.only = null;
+      g.setFlow(1); yield* B.walk(320); yield* B.fight([320, 340], { max: 25, soft: 1 }); if (g.sim.burning + g.sim.glowing < 8) throw Error('the tank is enough for the big fire: ' + g.sim.burning);
+      yield* B.truck('hydrant', 'hose'); yield* B.walk(240); yield* B.use(/Set up the hydrant/); yield* B.fight([310, 330, 350, 440], { max: 90 });
+    },
     *pump(g) { yield* B.truck('pump'); yield* B.walk(384); yield* B.deploy('pump'); yield* clear(() => g.objs[1].ok, 40, 'pit'); yield* B.walk(g.placed[0].x); yield* B.use(/Pick up the pump/); yield* B.walk(258); yield* B.deploy('pump'); yield* B.truck('hose'); yield* B.walk(430); yield* B.fight([430, 460], { max: 60 }); },
     *scba(g) { yield* B.truck('scba'); yield* B.walk(258); yield* B.use(/Open the door/); yield* fetch(g.vict[0]); },
-    *thermal(g) { yield* B.truck('scba', 'thermal'); yield* fetch(g.vict[0]); yield* fetch(g.vict[1]); },
+    *thermal(g) { yield* B.truck('scba', 'thermal'); yield* fetch(g.vict[0]); yield* fetch(g.vict[1]); yield* fetch(g.vict[2]); },
     *fan(g) { yield* B.truck('fan'); yield* B.walk(272); B.off(); g.p.face = 1; yield* B.deploy('fan'); yield* clear(() => g.objs[2].ok, 40, 'smoke'); yield* fetch(g.vict[0]); },
     *cushion(g) { yield* B.truck('cushion'); yield* B.walk(236); g.p.face = 1; yield* B.deploy('cushion'); yield* safe(g.vict[0]); yield* safe(g.vict[1]); },
     *spreader(g) { yield* B.truck('spreader'); yield* B.walk(314); yield* B.use(/Open the wreck/); yield* B.busy(); yield* fetch(g.vict[0]); yield* B.walk(408); yield* B.use(/shutter/); yield* B.busy(); yield* fetch(g.vict[1]); },
-    *cones(g) { yield* B.truck('cones'); yield* B.walk(320, { until: () => g.site.flags.car === undefined && g.site.flags.next > 5.5 }); while (!(g.site.flags.car === undefined && g.site.flags.next > 3.9)) yield; yield* B.walk(460); yield* B.deploy('cones'); yield* fetch(g.vict[0]); },
+    *cones(g) {
+      // hit by a car with somebody in your arms: both lose a third, he falls down and is injured
+      yield* B.walk(340); const v = g.vict[0], hp = g.p.hp; v.held = true; g.carry = v; v.air = 100; for (let n = 0; n < 60 * 9 && g.p.hp > hp - 5; n++) yield; if (Math.abs(hp - g.p.hp - 33) > 3 || g.carry || !v.injured || Math.abs(v.air - 67) > 3) throw Error(`car hit: health ${g.p.hp}, person ${v.air}, carried ${!!g.carry}`); for (let n = 0; n < 90; n++) yield;
+      yield* B.truck('cones'); yield* B.walk(320, { until: () => g.site.flags.car === undefined && g.site.flags.next > 5.5 }); while (!(g.site.flags.car === undefined && g.site.flags.next > 3.9)) yield; yield* B.walk(460); yield* B.deploy('cones'); const x = g.placed[0].x; for (let n = 0; n < 60 * 17; n++) { yield; if (g.site.cars.some(c => c.x < x + 40 && c.v < 300)) throw Error('a car stands in the cones'); } if (g.site.cars.filter(c => c.wait).length < 2) throw Error('no cars wait behind the cones'); yield* fetch(v);
+    },
     *absorb(g) { yield* B.truck('absorb'); yield* B.walk(300); for (let n = 0; n < 60 * 40 && !g.objs[1].ok; n++) { B.hold(...(g.p.x < 440 && n % 4 === 0 ? ['right', 'fire'] : ['fire'])); yield; } },
     *hazmat(g) { yield* B.truck('hazmat'); yield* B.walk(404); yield* B.use(/leaking barrel/); yield* clear(() => g.objs[2].ok, 20, 'air'); },
-    *saw(g) { yield* B.truck('saw'); yield* B.walk(268); for (let n = 0; n < 60 * 40 && g.p.x < 350; n++) { B.hold('right', 'fire'); yield; } yield* fetch(g.vict[0]); },
-    *treats(g) { yield* B.truck('treats'); yield* B.walk(g.vict[0].x - 110); Input.press('fire'); yield; yield; Input.release('fire'); for (let n = 0; n < 60 * 12 && Math.abs(g.vict[0].x - g.p.x) > 14; n++) yield; yield* B.use(/Pick up Gerda/); yield* B.home3(g.vict[0]); },
-    *monitor(g) { yield* B.truck('monitor'); yield* B.walk(262); g.p.face = 1; yield* B.deploy('monitor'); yield* B.truck('hydrant'); yield* B.walk(232); yield* B.use(/Connect/); yield* clear(() => g.objs[2].ok, 90, 'fire'); },
+    *saw(g) { yield* B.truck('saw'); yield* B.walk(268); for (let n = 0; n < 60 * 40 && g.p.x < 376; n++) { B.hold('right', 'fire'); yield; } yield* fetch(g.vict[0]); },
+    *treats(g) {
+      const [goat, cat] = g.vict; yield* B.walk(goat.x - 70); for (let n = 0; n < 60 * 8; n++) { B.hold(goat.x > g.p.x ? 'right' : 'left'); if (n % 5 === 0) Input.tap('use'); yield; if (goat.trail || g.carry) throw Error('you can catch a running animal'); if (goat.flee && Math.abs(goat.vx) < Math.abs(g.p.vx) * 1.2 && goat.ground) throw Error('the goat is too slow'); } B.off();
+      yield* B.truck('treats'); for (const v of [goat, cat]) { yield* B.walk(v.x - 80); g.p.face = 1; yield* B.catch(v); if (v === goat ? !v.trail || g.carry : g.carry !== v) throw Error(v.name + ' is caught the wrong way'); yield* B.home3(v); }
+    },
+    *monitor(g) { yield* B.truck('monitor'); yield* B.walk(262); g.p.face = 1; yield* B.deploy('monitor'); yield* B.truck('hydrant'); yield* B.walk(232); yield* B.use(/Set up the hydrant/); yield* clear(() => g.objs[2].ok, 90, 'fire'); },
   };
   window.play = (i, idle) => { Save.data = Save.fresh(); Bot.fail = null; Bot.pics = []; Input.clear(); Input.mouse.moved = Input.mouse.down = false; Game.setScene(new Phase3(Training.run(i))); const g = Game.scene, ok = [!!document.getElementById('trGo')]; document.getElementById('trGo').click(); const full = [TB[TRAINING[i].id](g), 150];
     if (idle) { Bot.run((function* () { for (let n = 0; n < 60 * 45; n++) yield; })(), 60); return { done: g.objs.filter(o => o.ok).map(o => o.text), hp: Math.round(g.p.hp), faints: g.faints, burning: g.sim.burning }; }
@@ -55,7 +75,7 @@ const flare = await first.evaluate(() => { Input.clear(); Game.setScene(new Phas
 const tip = await first.evaluate(() => { // Theo has a "!" for every new step and says the tip when asked; nothing covers the top
   Input.clear(); Game.setScene(new Phase3(Training.run(0))); const g = Game.scene, o = []; document.getElementById('trGo').click(); const run = n => { while (n--) { Game.tick(1 / 60); UI.frame(1 / 60); } }; run(20); if (!g.tip || !g.tip.fresh) o.push('no tip at the start'); if (!document.getElementById('radio').hidden) o.push('radio on top'); g.p.x = 116; run(3); if (!/Ask Theo/.test(UI.promptKey)) o.push('prompt ' + UI.promptKey); Input.tap('use'); run(3); if (g.tip.fresh || !/blue sheet/.test(g.crew[0].say)) o.push('did not talk'); g.takeItem('hose'); run(5); if (!g.tip.fresh || !/[Ss]oft/.test(g.tip.text)) o.push('no new tip'); return o.join(', '); }); if (tip) { bad++; console.log('FAIL Theo:', tip); } else console.log('ok   Theo tells tips when asked');
 const doors = await first.evaluate(() => { // a locked door: five swings with the axe, a minute by hand, and it stays loosened when you stop
-  const i = TRAINING.findIndex(t => t.id === 'axe'), go = hands => { Input.clear(); Game.setScene(new Phase3(Training.run(i))); const g = Game.scene; document.getElementById('trGo').click(); g.hands = hands; g.stock = []; g.p.x = 256; g.p.face = 1; Input.mouse.live = false; return [g, g.site.doors[0]]; }, wait = (d, max) => { let n = 0; while (d.locked && n < max * 60) { Game.tick(1 / 60); n++; } return n / 60; };
+  const i = TRAINING.findIndex(t => t.id === 'axe'), go = hands => { Input.clear(); Game.setScene(new Phase3(Training.run(i))); const g = Game.scene; document.getElementById('trGo').click(); g.hands = hands; g.stock = []; g.site.flags.tried = true; g.p.x = 256; g.p.face = 1; Input.mouse.live = false; return [g, g.site.doors[0]]; }, wait = (d, max) => { let n = 0; while (d.locked && n < max * 60) { Game.tick(1 / 60); n++; } return n / 60; };
   let [g, d] = go(['axe']); wait(d, .2); Input.press('fire'); const swing = wait(d, 20); Input.release('fire'); const a = d.hits; [g, d] = go(['medkit', 'axe']); wait(d, .2); Input.tap('use'); wait(d, 2); let b = !g.busy && !d.hits && UI.toolPrompt[0] === 'Q'; Input.tap('swap'); wait(d, .1); b = b && g.hands[g.cur] === 'axe' && UI.toolPrompt[0] === 'F';
   [g, d] = go([]); wait(d, .2); Input.tap('use'); wait(d, 10); Input.press('left'); wait(d, .3); Input.release('left'); g.p.x = 256; wait(d, .2); Input.tap('use'); const f = wait(d, 90); return [a, swing, b, f, Math.round(g.p.hp)]; });
 if (!(doors[0] === 5 && doors[1] < 4 && doors[2] && doors[3] > 47 && doors[3] < 53 && doors[4] > 60 && doors[4] < 85)) { bad++; console.log('FAIL doors (swings, s, Q takes the axe and E does nothing, rest by hand s, health):', doors.join()); } else console.log('ok   locked door: 5 swings with the axe, 60 s by hand, which hurts');

@@ -8,16 +8,18 @@ A happy pixel-art game about a volunteer firefighter. You are making pancakes, s
 
 Download the repository and open `index.html` in a browser. There is nothing to install. It works with keyboard and mouse or by touch, and progress is saved in the browser.
 
-| | Keys | Touch |
-|---|---|---|
-| Move, drive, climb | WASD or arrows | stick |
-| Talk, carry, open, pick up | E | "Do it", or tap the yellow label |
-| Use the tool in your hands and aim | mouse, or F with up/down | touch the picture, or tap the white label |
-| Water strength of the hose, length of the ladder | mouse wheel or R | "Water" or "Length" button |
-| Set something up | move the preview with the mouse, click | drag the preview, let go |
-| Swap tool, jump | Q, Space | buttons |
-| Lights, siren, horn | L, K, H | buttons |
-| Alarm phone, pause | P, Esc | tap the phone, "II" |
+| | Keys | Touch | Controller (Xbox names) |
+|---|---|---|---|
+| Move, drive, climb | WASD or arrows | stick | left stick or D-pad |
+| Talk, carry, open, pick up | E | "Do it", or tap the yellow label | Y |
+| Use the tool in your hands and aim | mouse, or F with up/down | touch the picture, or tap the white label | X, or aim with the right stick and hold RT |
+| Water strength of the hose, length of the ladder | mouse wheel or R | "Water" or "Length" button | B |
+| Set something up | move the preview with the mouse, click | drag the preview, let go | move the preview with the right stick, X |
+| Swap tool, jump | Q, Space | buttons | LB / RB, A |
+| Lights, siren, horn | L, K, H | buttons | X, Y, B |
+| Alarm phone, pause | P, Esc | tap the phone, "II" | View, Menu |
+
+In menus the stick moves, A chooses, B goes back and LB / RB change the tab. Button names in all texts follow the controller (Xbox, PlayStation, Nintendo). Browsers show a controller to the page only after you press a button on it.
 
 **Relaxed mode** in the options makes fires slower and damage smaller.
 
