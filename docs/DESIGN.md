@@ -12,7 +12,11 @@
 
 **The ground sheet.** On site the crew lays your equipment out on a sheet next to the truck, as German fire brigades do (*Gerätebereitstellung*). You pick things up from it and put them back. Extinguishers and the binder bag are refilled there.
 
-**Fires come back.** Stop spraying too early and the fire flares up again from what still burns. Only a fire that is completely out stays out. Keep this when tuning the values in `WATER` (`src/sim.js`).
+**Fires come back.** Stop spraying too early and the fire flares up again from what still burns. Only a fire that is completely out stays out. 
+
+**Embers.** Where water puts out a flame, wood and hay often keep glowing. Embers dry the wood and light it again after a few seconds. More water cools them until they are dark, and only then does a fire count as out. Foam and the blanket smother them completely.
+
+Keep both when tuning `WATER` and `EMBER` (`src/sim.js`).
 
 **You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
 
@@ -43,7 +47,7 @@ Plain JavaScript without any library. Files are loaded in order by `index.html`.
 | `src/homes.js` | The twelve places where the alarm catches you |
 | `src/sites.js` | The twelve sites: building, people, goals, tips |
 | `src/phase1.js`, `phase2.js`, `phase3.js` | Rules and drawing of each phase |
-| `src/training.js` | The training yard: one small level per item, with instructions, steps and hints |
+| `src/training.js` | The training yard: one small level per item, with instructions and steps. Theo at the truck tells a tip for each step when asked ("!" = new tip) |
 | `src/sim.js` | Fire, smoke and water |
 | `src/gfx.js`, `font.js`, `audio.js` | All pictures and sounds, made in code |
 | `src/ui.js`, `screens.js`, `main.js` | Menus, station, results, input, start |

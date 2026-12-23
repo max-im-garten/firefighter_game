@@ -42,6 +42,7 @@ const PROPS = {
   washer: [6, 6, 'metal', c => { R(c, C.white, 0, 0, 24, 24); R(c, C.silver, 0, 22, 24, 2); R(c, C.slate, 5, 7, 14, 14); R(c, C.cyan, 7, 9, 10, 10); R(c, C.sky, 7, 14, 10, 5); R(c, C.red, 18, 2, 3, 2); }],
   plant: [4, 7, 'leaf', c => { R(c, C.rust, 4, 18, 8, 10); R(c, C.green, 2, 4, 12, 14); R(c, C.lime, 4, 2, 4, 8); R(c, C.lime, 9, 7, 4, 6); }],
 };
+const emberProg = g => g.t > 1 && !g.sim.burning && g.sim.glowing ? 'embers: ' + g.sim.glowing : ''; // counts down while you cool them
 class SiteB {
   constructor(w, G = 58) {
     this.w = w; this.h = 68; this.G = G; this.sim = new Sim(w, 68); Object.assign(this, { victims: [], objectives: [], climbs: [], doors: [], acts: [], paintBg: [], paintFg: [], sprites: [], lamps: [], waters: [], flags: {}, tips: [], pre: 6, critical: 0 });
@@ -65,7 +66,7 @@ class SiteB {
   person(o) { this.victims.push(Object.assign({ air: 100, sayT: rnd.range(-3, 0), x: o.cx * 4, y: o.row * 4, vx: 0, vy: 0, ground: true }, o)); return this.victims[this.victims.length - 1]; }
   goal(text, test, o = {}) { this.objectives.push(Object.assign({ text, test }, o)); return this; }
   people(text = 'Bring everyone to safety') { const n = this.victims.length; return this.goal(text, p => p.vict.every(v => v.safe), { prog: p => n > 1 ? `${p.vict.filter(v => v.safe).length}/${n}` : '' }); }
-  fire(text = 'Put out the fire', o = {}) { return this.goal(text, p => p.t > 1 && p.noFire(2.5), o); }
+  fire(text = 'Put out the fire', o = {}) { return this.goal(text, p => p.t > 1 && p.noFire(2.5), { prog: emberProg, ...o }); }
   sun(x, y, w, h) { this.decor(c => { const X = x * 4, Y = y * 4; R(c, C.white, X - 2, Y - 2, w * 4 + 4, h * 4 + 4); R(c, '#8fd3ef', X, Y, w * 4, h * 4); R(c, '#c9eefb', X + 2, Y + 2, 5, h * 4 - 8); R(c, C.white, X + w * 2 - 1, Y, 2, h * 4); R(c, C.white, X, Y + h * 2 - 1, w * 4, 2); }); return this; }
 }
 const saved = (n) => p => p.keepPct() >= n;
