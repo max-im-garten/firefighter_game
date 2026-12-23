@@ -2,22 +2,26 @@
 /* Title, station hub and results */
 class Title {
   enter() { Sound.music('hub'); UI.hud(null); this.reset(); this.show(); }
-  reset() { this.demo = new Phase3({ mi: 3, t1: 0, t2: 0, par1: 1, par2: 1, gear: { T: 1, O: 1, J: 1, M: 1 }, load: ['hose', 'ladder', 'scba'], missing: [], cookies: 0, calm: true }); const d = this.demo; d.hands = ['hose']; d.hoseFrom = d.truckDev; d.p.x = 146; d.p.face = 1; d.fade = 0; d.site.hydrant = undefined; this.act = 0; const [e, bird] = d.vict; e.vy = 0; e.flip = true; bird.x = 386; bird.y = 180; bird.vx = bird.vy = 0; d.vict[0].sayT = 99; d.vict[0].say = ''; d.vict[1].sayT = 99; d.vict[1].say = ''; this.t = 0; d.objs.length = 0; }
+  exit() { Sound.loop('siren', 0); }
+  reset() { this.demo = new Phase3({ mi: 3, t1: 0, t2: 0, par1: 1, par2: 1, gear: { T: 1, O: 1, J: 1, M: 1 }, load: ['hose', 'ladder', 'scba'], missing: [], cookies: 0, calm: true }); const d = this.demo; d.hands = ['hose']; d.away = true; d.truckX = -400; d.gear = d.sheet; d.sheet = []; d.crew = []; d.p.x = -400; d.p.face = 1; d.fade = 0; d.site.hydrant = undefined; this.act = 0; const [e, bird] = d.vict; e.vy = 0; e.flip = true; bird.x = 386; bird.y = 180; bird.vx = bird.vy = 0; d.vict[0].sayT = 99; d.vict[0].say = ''; d.vict[1].sayT = 99; d.vict[1].say = ''; this.t = 0; d.objs.length = 0; }
   show() {
     const s = Save.data, going = s.next > 0 || s.seen.intro; const p = UI.panel(`<div class="title"><div><h1>${$t('Drop<br>Everything!')}</h1><p>${$t('The Lindenbrook Volunteer Fire Brigade needs you')}</p></div><div class="row" style="justify-content:center"><button class="btn red" id="tplay">${going ? $t('Continue') : $t('Start')}</button><button class="btn plain" id="topt">${$t('Options')}</button></div></div>`, ''); $('tplay').onclick = () => { Sound.init(); if (!s.seen.intro) this.character(); else UI.wipe(() => Game.setScene(new Hub())); }; $('topt').onclick = () => { Sound.init(); this.options(); };
   }
   options() { const p = UI.panel(`<div class="card px"><h2>${$t('Options')}</h2>${UI.optionsHTML()}<div class="row end"><button class="btn plain" id="ores">${$t('Delete progress')}</button><button class="btn red" id="oback">${$t('Done')}</button></div></div>`); UI.bindOptions(p); $('oback').onclick = () => this.show(); let sure = 0; $('ores').onclick = e => { if (!sure++) { e.target.textContent = $t('Really delete?'); return; } Save.reset(); this.show(); }; }
   character() { const cards = HERO_LOOKS.map((l, i) => { const o = Save.data.look; Save.data.look = i; const u = sideDude(heroLook({ ...OUTFITS.casual, gear: { J: 1, T: 1, O: 1 } }), 'idle').cv.toDataURL(); Save.data.look = o; return `<button data-l="${i}" class="${i === o ? 'on' : ''}" aria-label="${$t('Look {n}', { n: i + 1 })}"><img src="${u}" alt=""></button>`; }).join(''); const p = UI.panel(`<div class="card px" style="width:min(520px,100%)"><h2>${$t('Who is joining the brigade?')}</h2><p>${$t('Pick a look.')}</p><div class="looks">${cards}</div><div class="row end"><button class="btn red" id="cgo">${$t('Sign up')}</button></div></div>`); for (const b of p.querySelectorAll('[data-l]')) b.onclick = () => { Save.data.look = +b.dataset.l; Save.store(); for (const q of p.querySelectorAll('[data-l]')) q.classList.toggle('on', q === b); Sound.play('click'); }; $('cgo').onclick = () => { Save.data.seen.intro = 1; Save.store(); UI.wipe(() => Game.setScene(new Hub(INTRO))); }; }
-  /* The story behind the title, times in seconds: 0 a quiet evening, 3 fire in the lower right, 5 Grandma calls for help and you run over, 7 the cushion,
-     12 she jumps before the fire is in her half of the room, then the whole house burns. 56 and it starts again */
+  /* The story behind the title, times in seconds: 0 a quiet evening, 3 fire in the lower right, 5 Grandma calls for help, 6 the fire truck arrives, 8 you run over, 10 the cushion,
+     13 she jumps before the fire is in her half of the room, then the whole house burns. 58 and it starts again */
   story(dt) {
     const d = this.demo, [e, bird] = d.vict, p = d.p, t = this.t, say = (v, text, s) => { v.say = text; v.sayT = s; }, at = s => t >= s && t - dt < s, go = x => { e.moving = Math.abs(e.x - x) > 1; if (e.moving) e.flip = x < e.x; e.walk = (e.walk || 0) + dt * 5; e.x += clamp(x - e.x, -34 * dt, 34 * dt); return !e.moving; };
     for (const v of d.vict) { v.air = 100; if ((v.sayT -= dt) <= 0) { v.say = ''; v.sayT = 99; } /* no marker over their heads */ } const pad = d.placed[0]; if (pad) pad.sq = Math.max(0, pad.sq - dt * (this.act ? 3 : 1.6));
     if (at(3)) { d.sim.ignite(126, 55, 3); this.sparkT = 3; } if (t > 3) this.sparks(dt);
-    if (at(5)) say(e, $t('Help! It is burning!'), 2.4); if (at(8.2)) say(bird, $t('SQUAWK! Hot! Hot!'), 1.8); if (at(10.4)) say(e, $t('Help! Down there!'), 1.5);
-    p.vx = t > 5.6 && p.x < 226 ? 62 : 0; p.x = Math.min(226, p.x + p.vx * dt); p.walk += p.vx * dt * .11; if (at(7.2)) { d.placed.push({ kind: 'cushion', x: 288, y: 232, sq: 2.6 }); Sound.play('ok'); }
+    if (at(5)) say(e, $t('Help! It is burning!'), 2.4); if (at(8.2)) say(bird, $t('SQUAWK! Hot! Hot!'), 1.8); if (at(10.8)) say(e, $t('Help! Down there!'), 1.6); e.call = this.act === 0 && t > 7 && !e.moving;
+    if (d.away) { // it comes in from the left, slows down and stops; then the crew gets out and lays out the equipment
+      const k = clamp((t - 5.9) / 2.2, 0, 1); d.truckX = lerp(d.cam - 170, 58, 1 - (1 - k) * (1 - k)); p.x = d.truckX + 40; Sound.loop('siren', k > 0 && k < 1 ? 1 : 0);
+      if (t > 8.3) { d.away = false; d.t = 0; d.sheet = d.gear; d.crew = [{ who: 'theo', x: 122, n: 0, sayT: 0, hit: 0, wet: 0, foam: 0 }]; d.hoseFrom = d.truckDev; p.x = 112; Sound.play('gear'); }
+    } else { p.vx = p.x < 226 ? 66 : 0; p.x = Math.min(226, p.x + p.vx * dt); p.walk += p.vx * dt * .11; } if (at(10.1)) { d.placed.push({ kind: 'cushion', x: 288, y: 232, sq: 2.6 }); Sound.play('ok'); }
     if (this.act === 0) {
-      if (t < 5) go(t < 1 ? 360 : t < 3.4 ? 384 : 372); else if (t < 7) { e.moving = false; e.flip = t > 6; } else if (go(330) && t > 12) { const w = d.site.doors.find(q => q.window && Math.abs(q.x * 4 - 322) < 8 && Math.abs(q.y * 4 - 184) < 16); if (w && !w.broken) { w.broken = true; d.setDoor(w, true); d.glassFx(w.x * 4, w.y * 4); } this.act = 1; this.jumpT = t; e.falling = true; e.vy = -110; say(e, $t('Wheeeee!'), 1.6); }
+      if (t < 5) go(t < 1 ? 360 : t < 3.4 ? 384 : 372); else if (t < 7) { e.moving = false; e.flip = t > 6; } else if (go(330) && t > 13) { const w = d.site.doors.find(q => q.window && Math.abs(q.x * 4 - 322) < 8 && Math.abs(q.y * 4 - 184) < 16); if (w && !w.broken) { w.broken = true; d.setDoor(w, true); d.glassFx(w.x * 4, w.y * 4); } this.act = 1; this.jumpT = t; e.falling = true; e.vy = -110; say(e, $t('Wheeeee!'), 1.6); }
     } else if (this.act < 5) { // in the air: onto the cushion, two bounces, then down to the grass
       const end = this.act === 4 ? 232 : 218; e.vy += 420 * dt; e.y += e.vy * dt; e.x += clamp((this.act === 4 ? 244 : 288) - e.x, -44 * dt, 44 * dt); if (e.vy > 0 && e.y >= end) { e.y = end; if (this.act === 4) { e.falling = false; say(e, $t('Again!'), 2); } else { pad.sq = 1; e.vy = [0, -190, -130, -120][this.act]; } this.act++; }
     } else if (go(168)) { if (this.act === 5) { this.act = 6; e.safe = true; e.flip = false; say(e, $t('You are a treasure.'), 3); } }
@@ -25,7 +29,7 @@ class Title {
   }
   /* embers jump to the left and set new things on fire, but never close to Grandma */
   sparks(dt) {
-    if ((this.sparkT -= dt) > 0) return; this.sparkT = .3; const d = this.demo, s = d.sim, t = this.t, edge = this.act ? lerp(102, 80, clamp((t - this.jumpT - 2) / 16, 0, 1)) : lerp(124, 104, clamp((t - 5) / 7, 0, 1)), hot = []; for (let i = 0; i < s.burn.length; i++) if (s.burn[i] > 0) hot.push(i); if (!hot.length) return;
+    if ((this.sparkT -= dt) > 0) return; this.sparkT = .3; const d = this.demo, s = d.sim, t = this.t, edge = this.act ? lerp(102, 80, clamp((t - this.jumpT - 2) / 16, 0, 1)) : lerp(124, 104, clamp((t - 5) / 8, 0, 1)), hot = []; for (let i = 0; i < s.burn.length; i++) if (s.burn[i] > 0) hot.push(i); if (!hot.length) return;
     for (let n = 0; n < 60; n++) { const k = rnd.pick(hot), x = k % s.w, y = k / s.w | 0, i = x - Math.floor(rnd.range(3, 13)), j = y + Math.floor(rnd.range(-7, 7)); if (i < edge || !s.ok(i, j)) continue; const c = s.i(i, j); if (!FLAM[s.mat[c]] || s.burn[c] > 0 || s.fuel[c] <= 0) continue; s.ignite(i, j, 1); for (let m = 0; m < 3; m++) d.fx.push({ k: 'ember', x: x * 4, y: y * 4, vx: (i - x) * 4 + rnd.range(-12, 12), vy: rnd.range(-40, -10), t: 1.1 }); return; }
   }
   /* Captain sits on the bed, flutters around when it gets hot, follows Grandma through the window and lands on her head */
@@ -34,8 +38,8 @@ class Title {
     if (b.sat || !up) { b.x = x; b.y = y; b.fly = false; b.flip = !b.sat; return; } b.fly = true; b.vx += ((x - b.x) * 9 - b.vx * 5) * dt; b.vy += ((y - b.y) * 9 - b.vy * 5) * dt; const v = Math.hypot(b.vx, b.vy), k = v > 80 ? 80 / v : 1; b.vx *= k; b.vy *= k; b.x += b.vx * dt; b.y += b.vy * dt; if (Math.abs(b.vx) > 6) b.flip = b.vx < 0; if (e.safe && dist(b.x, b.y, x, y) < 2.5) b.sat = true;
   }
   update(dt) {
-    const d = this.demo; this.t += dt; if (this.t > 56) return this.reset(); d.t += dt; d.acc += dt; let n = 0; while (d.acc > 1 / 30 && n++ < 3) { d.acc -= 1 / 30; d.sim.step(); d.stepFlame(); d.handleEvents(); } this.story(dt);
-    const wet = this.act > 4, roof = clamp((this.t - 23) / 3, 0, 1); d.sprayOn = false; d.ang = wet ? lerp(-.74, -1.03, roof) + Math.sin(this.t * .8) * .07 : d.p.vx ? .2 : -.2; d.hx = d.p.x + 8; d.hy = d.p.y - 11; if (wet && this.t % 7 > 1.6) { d.tank = 50; d.useTool('hose', dt); } d.updateDrops(dt); d.updateFx(dt); d.updateRope(dt); d.cam = clamp(300 - VIEW.w * .5, 0, 999);
+    const d = this.demo; this.t += dt; if (this.t > 58) return this.reset(); d.t += dt; d.acc += dt; let n = 0; while (d.acc > 1 / 30 && n++ < 3) { d.acc -= 1 / 30; d.sim.step(); d.stepFlame(); d.handleEvents(); } this.story(dt);
+    const wet = this.act > 4, roof = clamp((this.t - 24) / 3, 0, 1); d.sprayOn = false; d.ang = wet ? lerp(-.74, -1.03, roof) + Math.sin(this.t * .8) * .07 : d.p.vx ? .2 : -.2; d.hx = d.p.x + 8; d.hy = d.p.y - 11; if (wet && this.t % 7 > 1.6) { d.tank = 50; d.useTool('hose', dt); } d.updateDrops(dt); d.updateFx(dt); d.updateRope(dt); d.cam = clamp(300 - VIEW.w * .5, 0, 999);
   }
   draw(c) { this.demo.fade = 0; this.demo.draw(c); }
 }
