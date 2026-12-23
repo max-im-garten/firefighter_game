@@ -73,7 +73,7 @@ const BOT_LOAD = { cat: ['ladder', 'hose', 'treats'], kitchen: ['blanket', 'hose
 const B = Bot;
 const BOT_SITE = {
   *cat(g) {
-    const v = g.vict[0]; yield* B.truck('ladder', 'treats'); yield* B.walk(439); g.p.face = 1; yield* B.deploy('ladder'); yield* B.walk(446); yield* B.climb('up', 104); yield* B.off_('right'); yield* B.walk(v.x - 8, { crouch: 1 }); yield* B.use(/Pick up Biscuit/); yield* B.walk(446); yield* B.climb('up', 100); yield* B.climb('down', 232); yield* B.home3(v);
+    const v = g.vict[0]; yield* B.truck('ladder', 'treats'); yield* B.walk(439); g.p.face = 1; yield* B.deploy('ladder'); yield* B.walk(446); yield* B.climb('up', 104); yield* B.off_('right'); yield* B.sel('treats'); Input.tap('fire'); yield; for (let n = 0; n < 90 && !v.eat; n++) yield; if (!v.eat) { yield* B.walk(424); for (let n = 0; n < 400 && !v.eat; n++) yield; } if (!v.eat || Math.abs(v.y - g.p.y) > 5) throw Error('Biscuit does not come to the treat'); yield* B.walk(v.x - 8, { crouch: 1 }); yield* B.use(/Pick up Biscuit/); yield* B.walk(446); yield* B.climb('up', 100); yield* B.climb('down', 232); yield* B.home3(v);
     yield* B.truck('hose'); for (let i = 0; i < 90; i++) yield; yield* B.fight([430, 470, 500]);
   },
   *kitchen(g) {

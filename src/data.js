@@ -89,8 +89,8 @@ const DRY = { v: .3, n: .7, use: 0, walk: .9, kick: 0, spread: .16, pw: .3 };
 /* the ladder has four parts that plug together: height in cells with 1 to 4 parts */
 const LADDER = [9, 17, 26, 34];
 const MISSIONS = [
-  { id: 'cat', title: 'Up a Tree', code: 'TECH 1 – Animal in distress', addr: 'Linden Park, big oak', home: 'breakfast', when: 'Saturday, 08:12', calm: 'Pancakes. A slow, perfect morning.', dest: 'park', site: 'park', sky: 'day', rec: ['ladder', 'hose'], useful: ['treats'],
-    info: [[0, 'Cat stuck in the big oak in Linden Park.'], [6, 'Caller is Mia, age 7. The cat is called Biscuit and is "a bit jumpy".'], [13, 'Mia says a paper lantern in the tree is flickering. Dry leaves below it.']],
+  { id: 'cat', title: 'Up a Tree', code: 'TECH 1 – Animal in distress', addr: 'Linden Park, big oak', home: 'breakfast', when: 'Saturday, 08:12', calm: 'Pancakes. A slow, perfect morning.', dest: 'park', site: 'park', sky: 'day', rec: ['ladder', 'treats', 'hose'], useful: [],
+    info: [[0, 'Cat stuck in the big oak in Linden Park.'], [6, 'Caller is Mia, age 7. The cat is called Biscuit and is "a bit jumpy". But he loves treats.'], [13, 'Mia says a paper lantern in the tree is flickering. Dry leaves below it.']],
     after: [['mia', 'happy', 'You saved Biscuit! He has no home, you know. He just lives in the park.'], ['theo', 'happy', 'We have a warm engine bay and a mouse problem. Just saying.'], ['hilda', 'ok', 'Fine. But he is on probation. Now, that lantern... it was a free sample for the festival. Orange plastic. It melted right through.']],
     clue: 'A free "Glow Buddy" festival lantern melted in the park and lit the leaves.' },
   { id: 'kitchen', title: 'Doughnut Disaster', code: 'FIRE 2 – Kitchen fire', addr: '4 Baker\'s Lane', home: 'renovate', when: 'Sunday, 14:40', calm: 'One more wall to paint. Radio on, brush in hand.', dest: 'bakery', site: 'kitchen', sky: 'day', rec: ['blanket', 'hose'], useful: ['foam', 'medkit', 'hydrant'],
