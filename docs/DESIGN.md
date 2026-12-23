@@ -12,6 +12,8 @@
 
 **The ground sheet.** On site the crew lays your equipment out on a sheet next to the truck, as German fire brigades do (*Gerätebereitstellung*). You pick things up from it and put them back. Extinguishers and the binder bag are refilled there.
 
+**Fires come back.** Stop spraying too early and the fire flares up again from what still burns. Only a fire that is completely out stays out. Keep this when tuning the values in `WATER` (`src/sim.js`).
+
 **You see where things go.** Anything you set up shows a see-through picture first, at the exact place it will stand. It follows the mouse within arm's reach: green fits, red does not. On a touch screen, drag it into place and let go.
 
 **The road fights back, fairly.** Every route has obstacles you can always get through with the right signal: a traffic jam opens a lane in the middle for the siren, a worker opens the barrier at one-lane roadworks for blue lights, a parked delivery van moves for the horn, and people crossing step aside for siren or horn. They are marked on the map.
