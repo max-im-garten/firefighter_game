@@ -111,6 +111,36 @@ An event may only need a tool that is already part of the call or that has an al
 
 The trial run is affordable: 60 seconds of fire take 350 to 750 ms on the sites we have today (measured in the test browser; slower on weak devices). It runs in small slices during the quiet seconds in the station, before the alarm, so there is no wait and the dispatcher never has to take anything back.
 
+## Mechanics have to be general first
+
+The generator can only combine what works anywhere, without extra code for one place. The rule for the pass on the missions: **a mechanic belongs to a thing** (a cable, a person, a puddle, a room), **never to a mission.** A mission only says what stands where, who says what, and what happens in the story.
+
+Where we are today:
+
+| State | Mechanics | To do |
+|---|---|---|
+| General already | fire, embers, smoke, water on the floor, hoses with two ends, pump, hydrant, ladder lengths, doors and axe, carrying, first aid, jump cushion, fan, water on grease and on chemicals, thermal camera picture, safety tape, treats, event window, radio | nothing |
+| General, but only switched on in the training levels | people following you, animals on a leash (`S.follow`) | remove the switch and close the gaps below |
+| Shared, but set up by hand for each site | traffic and cones, animals that run away, fallen tree | work out the values from the place (road, walls, branches) |
+| Written again for each site | electricity (flooded cellar, storm, CO2 training, each with its own shock), room full of black smoke and people hidden in it (apartment block, fan training, camera training), burning fuel and water that spreads it (road accident, foam training), leaks that grow (road accident, laboratory) | one version each, then remove the copies |
+
+How the last group should work:
+
+- **Electricity:** cables, fuse boxes and lamps are live until their switch is off. Water that touches something live gives a shock to whoever sprays it or stands in it. CO2 is safe. The lanterns of the festival use the same power.
+- **Smoke rooms:** a room can have a source of smoke. It fills up, and air from a fan, an open window or a vent empties it. People in thick smoke are hidden by the smoke itself, the camera shows them. No list of hidden people for each mission.
+- **Fuel:** burning fuel floats on water and spreads, foam covers it, binder soaks it up. The same on a road, in a garage and in a laboratory.
+- **Leaks and valves:** a source that lets something out until it is closed.
+
+Following was tried out in all missions (only in a test, the game is unchanged). It works in Attic Attack, Smoke on the Stairs, The Smell at Number 9, Ten Thousand Lights and partly in the others. Gaps:
+
+- Linden Hill: the hikers refuse to cross the creek.
+- Basement Swimming: the student refuses at a place where you have to jump.
+- Ten Thousand Lights: puddles from your own hose count as "too deep", so people stop again and again. They still get there.
+- Festival of Lights: Fritz stops at burning lanterns, which is right, but he then needs a way around or some help.
+- Hay Fever: no result yet. The test bot did not manage to catch the pig in this setup, and whether that is the bot or the leash is still open.
+
+**Proof that it is general:** a mechanic counts as done when the training level, the missions and the generator use the same code, and a test puts it into a random room and it works there.
+
 ## Stars, rewards and saving
 
 - **Stars per call:** everybody safe and the job done; in time (goal worked out from the way, the drive and the problems); one special star that fits the main problem, for example "No water damage", "Hut still standing", "Nobody injured".
@@ -135,16 +165,17 @@ The trial run is affordable: 60 seconds of fire take 350 to 750 ms on the sites 
 
 Each step can be played and is useful by itself.
 
-1. **Groundwork.** `run.ms`, station map, start fully dressed. Proof: the twelve missions still pass all tests.
-2. **First playable call.** One place (family house), four cards (small fire, locked door, injured person, person at an upper window), level 1, all checks. *Stop here and playtest: is packing without getting dressed fun?*
-3. **More variety.** All places, all cards, levels 1 and 2, texts and tips.
-4. **Later events and level 3.**
-5. **Shifts, stars, rewards, board, entering a number.**
-6. **Balancing** with bots over many calls, then by playing. Target for bots: at least 98% of level 1 and 90% of level 3 are winnable, and no tool is needed in fewer than 5% of the calls.
+1. **General mechanics** (part of the pass on the missions, see above). Proof: no copies left in `sites.js` and `training.js`, all missions and training levels still pass.
+2. **Groundwork.** `run.ms`, station map, start fully dressed. Proof: the twelve missions still pass all tests.
+3. **First playable call.** One place (family house), four cards (small fire, locked door, injured person, person at an upper window), level 1, all checks. *Stop here and playtest: is packing without getting dressed fun?*
+4. **More variety.** All places, all cards, levels 1 and 2, texts and tips.
+5. **Later events and level 3.**
+6. **Shifts, stars, rewards, board, entering a number.**
+7. **Balancing** with bots over many calls, then by playing. Target for bots: at least 98% of level 1 and 90% of level 3 are winnable, and no tool is needed in fewer than 5% of the calls.
 
 ## Depends on the pass on the missions
 
-- Following people and animals on a leash: only in the training levels today, the generated calls need them as well.
+- **General mechanics** (see above). Without them every problem card would need its own code for every place.
 - Persistent town map: decides what the station map looks like.
 - Obstacles on the driving map: used here as well.
 - Hose keeps its state when it is put down.
@@ -154,7 +185,7 @@ Each step can be played and is useful by itself.
 
 - **Calls feel the same.** Counter: few but strong combinations (lock and key), places that look different, no repeats within the last three calls.
 - **Unfair calls.** Counter: checks, alternatives for most problems, radio for missing tools.
-- **Two copies of the same mechanic** in missions and generator. Counter: share the parts, step by step.
+- **Several copies of the same mechanic**, so a fix in one place does not reach the others. Counter: general mechanics come first, not along the way.
 
 ## Open questions
 

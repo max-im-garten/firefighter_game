@@ -67,7 +67,7 @@ What is true for many missions:
 - **Goal time for the way there** (second star): the bot needs 55 to 70% of it, with 32 to 51 seconds to spare. Tightest in Hay Fever and Attic Attack, loosest in Linden Hill. Looks fine for people, needs a check by playing.
 - **Money:** all twelve missions with three stars bring at most 2,700 coins, all upgrades cost 5,040. After that a repeat pays only 20 coins, so the rest would take more than 100 repeats. Either cheaper upgrades, better pay for repeats, or the generated missions fill this gap.
 
-Suggested order for the pass: 1. following and leash in the missions, 2. recommended tools and briefings, 3. star limits, 4. the four fires that need new values or stages (Doughnut Disaster, The Big Blow, Linden Hill, Ten Thousand Lights), 5. more use for the tools in Midnight Fender, Smoke on the Stairs and The Smell at Number 9.
+Suggested order for the pass: 1. make the mechanics general, so that they work the same in training, missions and generated calls (following, leash, electricity, smoke rooms, burning fuel, leaks, traffic; details in the [plan for generated missions](PLAN_GENERATED_MISSIONS.md#mechanics-have-to-be-general-first)), 2. recommended tools and briefings, 3. star limits, 4. the four fires that need new values or stages (Doughnut Disaster, The Big Blow, Linden Hill, Ten Thousand Lights), 5. more use for the tools in Midnight Fender, Smoke on the Stairs and The Smell at Number 9.
 
 ## 1. Up a Tree
 
@@ -170,7 +170,7 @@ Suggested order for the pass: 1. following and leash in the missions, 2. recomme
 *Findings of the balancing pass (23 December 2026, nothing changed):*
 
 - The best balanced mission. Recommended tools: 6 of 6 with three stars, 109 to 169 seconds, 41 to 60% saved, and health gets low at times.
-- The order matters, which is good: short spray, then the pony, then the goats, then the rest of the fire. Spraying for 30 seconds first cost the star for people and animals in all 8 runs and lost 2 of them. The pony faints after about 50 to 57 seconds.
+- The order matters, which is good: short spray, then the pig, then the goats, then the rest of the fire. Spraying for 30 seconds first cost the star for people and animals in all 8 runs and lost 2 of them. The pig faints after about 50 to 57 seconds.
 - **The pump at the pond is not needed.** With the tank only it even went a little faster (100 to 112 seconds, 48 to 52% saved), and the tank never fell below about 70%.
 - The axe is recommended but never needed. The saw has nothing to do. Treats are not needed either, because sneaking up works well.
 
