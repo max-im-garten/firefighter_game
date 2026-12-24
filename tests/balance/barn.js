@@ -20,14 +20,14 @@ function* fetch_(g, v) {
     if (g.fainting > 0) { while (g.fainting > 0) yield; }
     if (v.safe) return; if (g.p.lungs < 35) { yield* breathe(g); continue; }
     if (v.y < g.p.y - 30 && g.p.mode !== 'climb' && !inLoft(g)) { yield* floorUp(g); continue; } if (v.y > g.p.y + 30 && inLoft(g)) { yield* floorDown(g); continue; }
-    if (UI.promptKey.includes('Pick up') && UI.promptKey.includes(v.name)) { B.off(); Input.tap('use'); yield; yield; if (g.carry === v) return; continue; }
+    if (/Pick up|on a leash/.test(UI.promptKey) && UI.promptKey.includes(v.name)) { B.off(); Input.tap('use'); yield; yield; if (g.carry === v || v.trail) return; continue; }
     const d = v.x - g.p.x;
     if (treat && g.hands.includes('treats') && !v.eat && !g.treats.length && g.uses.treats > 0 && Math.abs(d) < 110 && Math.abs(v.y - g.p.y) < 12) { B.off(); g.p.face = Math.sign(d); yield* B.sel('treats'); Input.press('fire'); yield; Input.release('fire'); for (let k = 0; k < 240 && !v.eat; k++) yield; continue; }
     if (v.flee && !v.eat && Math.abs(v.y - g.p.y) < 20) { B.hold(); for (let k = 0; k < 180 && v.flee; k++) { B.hold(v.x > g.p.x ? 'left' : 'right'); yield; if (Math.abs(g.p.x - v.x) > 100 || Math.abs(g.p.vx) < 3 && k > 30) break; } B.off(); for (let k = 0; k < 20; k++) yield; }
     const k = Math.abs(d) > 15 || (Math.abs(v.y - g.p.y) > 12 && Math.abs(d) > 4) ? [d > 0 ? 'right' : 'left'] : []; if (!v.eat && Math.abs(d) < 110 && !(inLoft(g) && Math.abs(g.p.x - 521) < 10)) k.push('down'); B.hold(...k); if (n % 24 === 23 && g.p.ground && Math.abs(g.p.vx) < 8) Input.tap('jump'); yield;
   } throw Error(`cannot catch ${v.name}: at ${v.x | 0},${v.y | 0} you ${g.p.x | 0},${g.p.y | 0}`);
 }
-function* rescue(g, v) { for (let t = 0; t < 4 && !v.safe; t++) { yield* fetch_(g, v); if (v.safe) break; if (inLoft(g)) yield* floorDown(g); yield* B.walk(g.tapeX - 24, { until: () => v.safe || !g.carry, max: 40 }); B.off(); for (let i = 0; i < 20; i++) yield; } if (!v.safe) throw Error('not delivered ' + v.name); }
+function* rescue(g, v) { for (let t = 0; t < 4 && !v.safe; t++) { yield* fetch_(g, v); if (v.safe) break; if (inLoft(g)) yield* floorDown(g); yield* B.walk(g.tapeX - 24, { until: () => v.safe || !(g.carry || v.trail), max: 40 }); B.off(); for (let i = 0; i < (v.trail ? 300 : 20) && !v.safe; i++) yield; } if (!v.safe) throw Error('not delivered ' + v.name); }
 BOT_SITE.barn = function* (g) {
   Bot.track(g); const has = id => g.stock.includes(id) || g.hands.includes(id), O = Save.data.up; if (!has('hose') && !O.nofire) { yield* B.walk(90); yield* B.use(/Radio/); document.querySelector('[data-call="hose"]').click(); yield; document.getElementById('tclose').click(); }
   const hose = has('hose') || !O.nofire, pump = has('pump');

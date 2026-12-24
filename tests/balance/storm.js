@@ -27,7 +27,7 @@ BOT_SITE.storm = function* (g) {
   const jonas = function* () {
     yield* go(1, 488);
     if (g.hands.includes('saw')) yield* sawTo(1, J.x - 12);
-    yield* B.walk(J.x - 6); yield* B.use(/Carry Jonas/); T('got Jonas'); yield* go(0, g.tapeX - 24); yield* B.home3(J); T('Jonas safe');
+    yield* B.walk(J.x - 6); yield* B.use(/(Carry|Talk to) Jonas/); T('got Jonas'); yield* go(0, g.tapeX - 24); yield* B.home3(J); T('Jonas safe');
   };
   const hop = function* (tx) { for (let n = 0; Math.abs(p.x - tx) > 4 && n < 900; n++) { B.hold(tx > p.x ? 'right' : 'left'); if (p.ground && n % 14 === 0) Input.tap('jump'); yield; } B.off(); for (let n = 0; n < 40 && !p.ground; n++) yield; T('hop to ' + tx + ' ended ' + (p.x|0) + ',' + (p.y|0)); };
   const cutDoor = function* () { if (g.hands.includes('saw')) { if (p.x < 340) yield* B.walk(340); yield* sawTo(1, 386); yield* openDoor(); } else { /* over the fallen tree onto the porch, in through the window */ yield* B.walk(330); yield* hop(372); for (let n = 0; p.y > 182 && n < 600; n++) { B.off(); if (p.ground && n % 20 === 0) Input.tap('jump'); yield; } if (!W.safe) { yield* B.use(/Pick up Waffle/); yield* B.home3(W); T('Waffle safe'); yield* B.walk(330); yield* hop(372); for (let n = 0; p.y > 182 && n < 600; n++) { B.off(); if (p.ground && n % 20 === 0) Input.tap('jump'); yield; } } yield* window_(); yield* hop(420); yield* go(0, 430); } };
@@ -51,7 +51,7 @@ BOT_SITE.storm = function* (g) {
     B.off(); T('co2 empty or out, co2 left ' + (g.uses.co2 | 0)); return;
   } else if (plan === 'jonas') {
     if (!has('hose')) yield* radio();
-    yield* B.truck('saw', 'hose'); yield* cutDoor(); yield* go(1, 488); yield* sawTo(1, 560); T('trunk cut'); yield* go(1, 488); yield* fight([[1,488],[0,470],[0,520],[0,430]], 30, () => g.sim.burning === 0 && g.sim.glowing < 1); T('fire fought'); yield* go(1, 488); yield* sawTo(1, J.x - 12); yield* B.walk(J.x - 6); yield* B.use(/Carry Jonas/); yield* go(0, g.tapeX - 24); yield* B.home3(J); T('Jonas safe'); yield* waffle(); yield* go(0, 300); yield* B.truck('hose'); yield* fight(POSTS, 90);
+    yield* B.truck('saw', 'hose'); yield* cutDoor(); yield* go(1, 488); yield* sawTo(1, 560); T('trunk cut'); yield* go(1, 488); yield* fight([[1,488],[0,470],[0,520],[0,430]], 30, () => g.sim.burning === 0 && g.sim.glowing < 1); T('fire fought'); yield* go(1, 488); yield* sawTo(1, J.x - 12); yield* B.walk(J.x - 6); yield* B.use(/(Carry|Talk to) Jonas/); yield* go(0, g.tapeX - 24); yield* B.home3(J); T('Jonas safe'); yield* waffle(); yield* go(0, 300); yield* B.truck('hose'); yield* fight(POSTS, 90);
   } else {
     if (has('saw')) yield* B.truck('saw');
     if (C.ladder !== 0 && has('ladder')) yield* waffle(); 

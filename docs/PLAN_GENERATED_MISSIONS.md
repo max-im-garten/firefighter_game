@@ -115,31 +115,14 @@ The trial run is affordable: 60 seconds of fire take 350 to 750 ms on the sites 
 
 The generator can only combine what works anywhere, without extra code for one place. The rule for the pass on the missions: **a mechanic belongs to a thing** (a cable, a person, a puddle, a room), **never to a mission.** A mission only says what stands where, who says what, and what happens in the story.
 
-Where we are today:
+**This step is done (version 0.2.0).** All of these stand once in `src/things.js`, `src/sim.js` and `src/phase3.js`, and training and missions use the same code: following and leash, electricity, smoke rooms, leaks, burning fuel, traffic and cones, ponds and flooded rooms, fallen trees, animals that run away, falling lanterns, vents. They work out their values from the place (walls, doors, branches, people), so the generator only has to say where something stands.
 
-| State | Mechanics | To do |
-|---|---|---|
-| General already | fire, embers, smoke, water on the floor, hoses with two ends, pump, hydrant, ladder lengths, doors and axe, carrying, first aid, jump cushion, fan, water on grease and on chemicals, thermal camera picture, safety tape, treats, event window, radio | nothing |
-| General, but only switched on in the training levels | people following you, animals on a leash (`S.follow`) | remove the switch and close the gaps below |
-| Shared, but set up by hand for each site | traffic and cones, animals that run away, fallen tree | work out the values from the place (road, walls, branches) |
-| Written again for each site | electricity (flooded cellar, storm, CO2 training, each with its own shock), room full of black smoke and people hidden in it (apartment block, fan training, camera training), burning fuel and water that spreads it (road accident, foam training), leaks that grow (road accident, laboratory) | one version each, then remove the copies |
+Two rules came out of the tests:
 
-How the last group should work:
+- Only a closed smoke room hides people completely. If normal fire smoke did that too, "The Big Blow" could not be won: one tank is not enough for the burning tree, so the smoke would never go away.
+- People do not walk past a fire. A generated call needs either a second way or enough water to put it out.
 
-- **Electricity:** cables, fuse boxes and lamps are live until their switch is off. Water that touches something live gives a shock to whoever sprays it or stands in it. CO2 is safe. The lanterns of the festival use the same power.
-- **Smoke rooms:** a room can have a source of smoke. It fills up, and air from a fan, an open window or a vent empties it. People in thick smoke are hidden by the smoke itself, the camera shows them. No list of hidden people for each mission.
-- **Fuel:** burning fuel floats on water and spreads, foam covers it, binder soaks it up. The same on a road, in a garage and in a laboratory.
-- **Leaks and valves:** a source that lets something out until it is closed.
-
-Following was tried out in all missions (only in a test, the game is unchanged). It works in Attic Attack, Smoke on the Stairs, The Smell at Number 9, Ten Thousand Lights and partly in the others. Gaps:
-
-- Linden Hill: the hikers refuse to cross the creek.
-- Basement Swimming: the student refuses at a place where you have to jump.
-- Ten Thousand Lights: puddles from your own hose count as "too deep", so people stop again and again. They still get there.
-- Festival of Lights: Fritz stops at burning lanterns, which is right, but he then needs a way around or some help.
-- Hay Fever: no result yet. The test bot did not manage to catch the pig in this setup, and whether that is the bot or the leash is still open.
-
-**Proof that it is general:** a mechanic counts as done when the training level, the missions and the generator use the same code, and a test puts it into a random room and it works there.
+**Proof that it is general:** `node tests/systems.mjs` builds random houses (place, width, height and ground level) and checks each mechanic there. It also fails if a mission or a training level gets a rule of its own.
 
 ## Stars, rewards and saving
 
@@ -165,7 +148,7 @@ Following was tried out in all missions (only in a test, the game is unchanged).
 
 Each step can be played and is useful by itself.
 
-1. **General mechanics** (part of the pass on the missions, see above). Proof: no copies left in `sites.js` and `training.js`, all missions and training levels still pass.
+1. **General mechanics: done in 0.2.0** (part of the pass on the missions, see above). Proof: no copies left in `sites.js` and `training.js`, all missions and training levels still pass.
 2. **Groundwork.** `run.ms`, station map, start fully dressed. Proof: the twelve missions still pass all tests.
 3. **First playable call.** One place (family house), four cards (small fire, locked door, injured person, person at an upper window), level 1, all checks. *Stop here and playtest: is packing without getting dressed fun?*
 4. **More variety.** All places, all cards, levels 1 and 2, texts and tips.

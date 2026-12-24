@@ -58,7 +58,7 @@ Repeat it with `node tests/balance/run.mjs <mission> n=4 load=hose,axe` (one bot
 
 What is true for many missions:
 
-- **Following and leash only work in the training levels.** In the missions healthy people and animals are still carried (`site.follow` is only set in `training.js`). This is the biggest gap between training and missions.
+- **Done in 0.2.0:** following, leash, power, smoke rooms, fuel, leaks and traffic work the same in training and missions.
 - **The recommended tools do not fit any more** in half of the missions (see each mission). Hoses are missing where they are needed (5, 7, 9), and some recommended tools are never needed (axe in 6, ladder in 4 and 12, pump and saw in 10, breathing set in 11).
 - **Seven missions cannot be lost** (1, 3, 5, 7, 8, 9, 10): no limit for the damage. Doing nothing just takes longer. In 9 you can rescue everybody, wait until the house has burnt down, and get three stars.
 - **Third stars are automatic or impossible.** Practically automatic: 7 (4 minutes), 8, 11 (33%), 5 and 9 (no shocks). Not reachable with the recommended tools: 2 and 4.
@@ -67,7 +67,7 @@ What is true for many missions:
 - **Goal time for the way there** (second star): the bot needs 55 to 70% of it, with 32 to 51 seconds to spare. Tightest in Hay Fever and Attic Attack, loosest in Linden Hill. Looks fine for people, needs a check by playing.
 - **Money:** all twelve missions with three stars bring at most 2,700 coins, all upgrades cost 5,040. After that a repeat pays only 20 coins, so the rest would take more than 100 repeats. Either cheaper upgrades, better pay for repeats, or the generated missions fill this gap.
 
-Suggested order for the pass: 1. make the mechanics general, so that they work the same in training, missions and generated calls (following, leash, electricity, smoke rooms, burning fuel, leaks, traffic; details in the [plan for generated missions](PLAN_GENERATED_MISSIONS.md#mechanics-have-to-be-general-first)), 2. recommended tools and briefings, 3. star limits, 4. the four fires that need new values or stages (Doughnut Disaster, The Big Blow, Linden Hill, Ten Thousand Lights), 5. more use for the tools in Midnight Fender, Smoke on the Stairs and The Smell at Number 9.
+Suggested order for the pass: 1. make the mechanics general (done, see the [plan for generated missions](PLAN_GENERATED_MISSIONS.md#mechanics-have-to-be-general-first)), 2. recommended tools and briefings, 3. star limits, 4. the four fires that need new values or stages (Doughnut Disaster, The Big Blow, Linden Hill, Ten Thousand Lights), 5. more use for the tools in Midnight Fender, Smoke on the Stairs and The Smell at Number 9.
 
 ## 1. Up a Tree
 

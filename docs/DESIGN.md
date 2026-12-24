@@ -20,7 +20,7 @@ A flame that is back spreads over everything that burnt before and gets no water
 
 **The ladder has four parts.** Each length (`LADDER` in `src/data.js`) is fixed: too short does not reach, too long hits what is above. Mouse wheel, R or "Length" change it, like the strength of the jet.
 
-**Healthy people walk, injured people are carried.** Talk to somebody and they take the way you took, also over stairs and ladders. They refuse smoke, fire, deep water and jumps, and say why (`follow`, `danger` in `src/phase3.js`). Only the training levels use this so far (`S.follow = true`); the missions still carry everybody.
+**Healthy people walk, injured people are carried.** Talk to somebody and they take the way you took, also over stairs and ladders. They refuse smoke, fire, deep water and jumps, and say why (`follow`, `danger` in `src/phase3.js`). They wade through shallow water and climb a step (`WADE`, `HOP` in `src/things.js`). It is the same in training and in all missions.
 
 **E acts, F uses the tool.** E is for normal things: talk, carry, doors, picking up. Everything done with a tool is F, the mouse button or a touch on the picture, only with that tool in hand (`toolSpot` in `src/phase3.js`). The yellow label shows E, the white one F, or Q when the right tool is in the other hand.
 
@@ -59,7 +59,13 @@ The site is a grid of 4-pixel cells, updated 30 times per second (`src/sim.js`).
 
 **Wrong tool first.** In the training levels for axe, foam, CO2 and hydrant you start without the right tool. After you have seen why it is needed, `g.bring(id, text)` puts it on the sheet and Theo explains.
 
-**Animals.** `panicAI` runs away, always faster than the player; crouching you can sneak up. A thrown treat lies on the ground (`updateTreats`), animals on the same level come and eat, and only then (or when they stand still) you can catch them. Small ones are carried, goats, pigs and dogs walk on a leash (training only so far).
+**Animals.** `panicAI` runs away, always faster than the player; crouching you can sneak up. A thrown treat lies on the ground (`updateTreats`), animals on the same level come and eat, and only then (or when they stand still) you can catch them. Cats and small dogs are carried, goats and pigs walk on a leash (`canLeash`). `catAI` finds the branches by itself.
+
+**A mechanic belongs to a thing, never to a mission.** The rules for power, smoke, fuel, leaks, traffic, water and animals stand once in `src/things.js`. A mission or level only says where something is and what people say: `S.power().live(...).fuse(...)`, `S.smokeRoom({...})`, `S.leak({...}).tap(...)`, `S.fuelFire({...})`, `S.traffic({...})`, `S.pond(...)`, `S.fallenTree(...)`. A thing can have `step`, `drop` (a drop hits it) and `front` (drawn in front). `S.find('smoke')` gives the first one of a kind. Something new goes there, too, and gets a check in `tests/systems.mjs`.
+
+**Power.** Water from your own hose on a live part gives a shock and sparks. All water that touches a live part is live until the switch is off.
+
+**Smoke rooms.** In thick fire smoke you see people from close by. In a closed smoke room (`smokeRoom`) you do not see them at all, except with the thermal camera, until the smoke lifts from the floor (`veil`).
 
 **Traffic.** `traffic()` sends cars from the right. A hit takes a third of the health from you and the person with you (`carHit`). With cones the cars queue up behind them.
 
@@ -76,6 +82,7 @@ Plain JavaScript without any library. Files are loaded in order by `index.html`.
 | `src/data.js` | Items, upgrades, perks, missions and dialogue. **Start here to change texts or numbers.** |
 | `src/homes.js` | The twelve places where the alarm catches you |
 | `src/sites.js` | The twelve sites: building, people, goals, tips |
+| `src/things.js` | Everything on site with its own behaviour, one version of each: power, smoke rooms, leaks, burning fuel, traffic, ponds, trees, animals |
 | `src/phase1.js`, `phase2.js`, `phase3.js` | Rules and drawing of each phase |
 | `src/lang.js` | Languages: `$t('text')`, tables that get translated, see [LANGUAGES.md](LANGUAGES.md) |
 | `src/training.js` | The training yard: one small level per item, with instructions and steps. Theo at the truck tells a tip for each step when asked ("!" = new tip) |
@@ -100,6 +107,7 @@ node tests/edge.mjs           # wrong tools, fainting, losing, touch controls
 node tests/roads.mjs          # every obstacle: blocked without the signal, open with it
 node tests/edition.mjs        # a test version only offers what it should, version number on the title
 node tests/train.mjs          # all 21 training levels: a bot finishes each one, and none finishes by itself
+node tests/systems.mjs        # every mechanic in random houses, and no copies of the rules in missions or levels
 node tests/repeat.mjs         # every site many times, to find problems that happen only sometimes
 node tests/idle.mjs           # nobody helps: no fire may go out by itself early
 node tests/balance/run.mjs cat # measures one mission: time, stars, water, health (n=4 load=hose,axe up=tank:1 late=15 log=1)

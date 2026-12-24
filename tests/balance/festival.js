@@ -24,11 +24,11 @@ BOT_SITE.festival = function* (g) {
     }
     B.off();
   };
-  const carry = function* (v, name) { yield* B.walk(v.x - 6); yield* B.use(new RegExp('Carry ' + name)); yield* B.home3(v); T(name + ' safe'); };
+  const carry = function* (v, name) { yield* B.walk(v.x - 6); yield* B.use(new RegExp('(Carry|Talk to) ' + name)); yield* B.home3(v); T(name + ' safe'); };
   /* a hose from the truck ends at 674: lay its end down before going further */
   const drop = function* () { if (hyd || !g.hands.includes('hose')) return; B.dry = true; yield* B.truck(); B.dry = false; };
   const refit = function* () { if (!g.hands.includes('hose')) { if (p.x > g.sheetEnd()) {} yield* B.truck('hose'); } };
-  const tower = function* () { yield* B.walk(882); yield* B.climb('up', 152); if (p.mode === 'climb') yield* B.off_('left'); yield* B.walk(854); yield* B.climb('up', 80); if (p.mode === 'climb') yield* B.off_('right'); yield* B.walk(866); yield* B.use(/festival power/); T('power off'); yield* B.walk(F.x - 6); yield* B.use(/Carry Fritz/); yield* B.walk(854); yield* B.climb('down', 152); yield* B.walk(882); yield* B.climb('down', 232); yield* B.home3(F); T('Fritz safe'); };
+  const tower = function* () { yield* B.walk(882); yield* B.climb('up', 152); if (p.mode === 'climb') yield* B.off_('left'); yield* B.walk(854); yield* B.climb('up', 80); if (p.mode === 'climb') yield* B.off_('right'); yield* B.walk(866); yield* B.use(/festival power/); T('power off'); yield* B.walk(F.x - 6); yield* B.use(/(Carry|Talk to) Fritz/); yield* B.walk(854); yield* B.climb('down', 152); yield* B.walk(882); yield* B.climb('down', 232); yield* B.walk(g.tapeX - 24, { max: 40 }); for (let k = 0; k < 6 && !F.safe; k++) { /* he does not pass a fire: put it out, then he comes */ for (let n = 0; n < 60 * 8 && !F.safe && !F.why; n++) yield; if (!F.safe) { yield* refit(); yield* fight(20, () => F.safe || g.sim.burning < 1); yield* B.walk(g.tapeX - 24, { max: 40 }); } } if (!F.safe) throw Error('Fritz is left behind: ' + F.why); T('Fritz safe'); };
   if (order === 'fire') { yield* fight(C.first || 30, () => g.sim.burning < 12); T('first knockdown'); yield* drop(); yield* tower(); yield* carry(M_, 'the mayor'); yield* carry(K, 'Mia'); }
   if (order === 'split') { yield* fight(C.first || 14, () => g.sim.burning < 40); T('first knockdown'); yield* drop(); yield* carry(M_, 'the mayor'); yield* carry(K, 'Mia'); if (!g.hands.includes('hose')) yield* refit(); yield* fight(20, () => g.sim.burning < 8); T('second knockdown'); yield* drop(); yield* tower(); }
   if (order === 'rescue') { yield* drop(); yield* carry(M_, 'the mayor'); yield* carry(K, 'Mia'); yield* tower(); }

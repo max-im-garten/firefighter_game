@@ -50,15 +50,17 @@ const EMBER = { chance: .85, dry: .09, light: .7, cool: .0045, fade: .008, deep:
 /* Water that runs over the floor. least: thinner films do nothing, full: from this depth on it works at full strength, cool: what it takes away from
    embers per second, soak: how fast it soaks into deeper layers of a wooden floor, deep: how many layers it reaches, each one slower than the one above */
 const RUNOFF = { least: .012, full: .2, cool: .3, soak: .7, deep: 4 };
+/* Burning fuel: every so many drops of water push the puddle one cell further, up to this width */
+const SPILL = { drops: 14, max: 23 };
 class Sim {
   constructor(w, h) {
     this.w = w; this.h = h; const n = w * h; this.mat = new Uint8Array(n); this.fuel = new Float32Array(n); this.temp = new Float32Array(n).fill(20); this.wet = new Float32Array(n);
     this.foam = new Float32Array(n); this.smoke = new Float32Array(n); this.water = new Float32Array(n); this.burn = new Float32Array(n); this.glow = new Float32Array(n); this.deep = new Float32Array(n); this.hit = new Int32Array(n); this.was = new Uint8Array(n).fill(-99); this.glowing = 0; this.inside = new Uint8Array(n); this.soot = new Float32Array(n); this.tox = new Float32Array(n);
-    this.wind = 0; this.spread = 1; this.tick = 0; this.burning = 0; this.dirty = new Set(); this.events = []; this.fans = []; this.value0 = 0; this.value = 0; this.nature = false; this.drain = .25;
+    this.wind = 0; this.spread = 1; this.tick = 0; this.burning = 0; this.dirty = new Set(); this.events = []; this.fans = []; this.value0 = 0; this.value = 0; this.nature = false; this.drain = .25; this.lasting = 0; /* > 0: fires never burn out, they always have that many seconds left */ this.pushes = 0;
   }
   i(x, y) { return y * this.w + x; }
   ok(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
-  set(x, y, mat) { if (!this.ok(x, y)) return; const i = this.i(x, y); this.mat[i] = mat; this.fuel[i] = MATS[mat].fuel || 0; this.burn[i] = 0; this.glow[i] = 0; this.dirty.add(i); if (BLOCK[mat]) { this.water[i] = 0; this.smoke[i] = 0; } }
+  set(x, y, mat) { if (!this.ok(x, y)) return; const i = this.i(x, y); this.mat[i] = mat; this.fuel[i] = MATS[mat].fuel || 0; this.burn[i] = 0; this.glow[i] = 0; this.dirty.add(i); if (BLOCK[mat]) { this.water[i] = 0; this.smoke[i] = 0; } if (mat === M.chem) this.chem = true; }
   blockAt(x, y) { return x < 0 || x >= this.w || y >= this.h ? true : y < 0 ? false : BLOCK[this.mat[this.i(x, y)]] === 1; }
   platAt(x, y) { return this.ok(x, y) && PLAT[this.mat[this.i(x, y)]] === 1; }
   ignite(x, y, r = 0) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (this.ok(x + i, y + j)) { const k = this.i(x + i, y + j); if (FLAM[this.mat[k]] && this.fuel[k] > 0 && this.foam[k] < .3) { this.burn[k] = Math.max(this.burn[k], .5); this.temp[k] = 450; this.wet[k] = 0; this.glow[k] = 0; } } }
@@ -66,7 +68,7 @@ class Sim {
   start() { this.value0 = this.value = this.countValue(); }
 
   step(dt = 1 / 30) {
-    this.tick++; this.stepFire(dt); this.stepSmoke(dt); this.stepWater(); this.stepWater();
+    this.tick++; this.stepFire(dt); if (this.chem) this.stepChem(); this.stepSmoke(dt); this.stepWater(); this.stepWater();
     if (this.tick % 30 === 0) this.value = this.countValue();
   }
   stepFire(dt) {
@@ -77,7 +79,7 @@ class Sim {
         const D = MATS[m]; if (!FLAM[m] || fuel[i] <= 0) { burn[i] = 0; continue; }
         if (wet[i] > .45 || foam[i] > .4 || water[i] > .5) { burn[i] = 0; if (wet[i] > .45) { this.was[i] = 1; wet[i] = Math.max(wet[i], WATER.keep); if (COAL[m] && foam[i] < .1 && water[i] < .5 && Math.random() < EMBER.chance) { glow[i] = .6 + Math.random() * .4; this.deep[i] = Math.random() < EMBER.deep ? EMBER.deepT : 0; } } temp[i] = Math.min(temp[i], 90); this.events.push(1, x, y); continue; }
         count++; let sm = 0; if (y > 0) sm = smoke[i - w]; if (!BLOCK[m]) sm = Math.max(sm, smoke[i]); const o2 = 1 - .72 * Math.min(1, sm);
-        burn[i] = Math.min(1, burn[i] + dt * .45 * o2 * sp); const q = burn[i] * o2; temp[i] = 420 + 200 * burn[i]; fuel[i] -= dt * (.35 + .65 * q); wet[i] = Math.max(0, wet[i] - dt * WATER.dry);
+        burn[i] = Math.min(1, burn[i] + dt * .45 * o2 * sp); const q = burn[i] * o2; temp[i] = 420 + 200 * burn[i]; fuel[i] = Math.max(fuel[i] - dt * (.35 + .65 * q), this.lasting); wet[i] = Math.max(0, wet[i] - dt * WATER.dry);
         for (const k of [i - 1, i + 1, i - w, i + w]) if (k >= 0 && k < n && FLAM[mat[k]] && burn[k] <= 0) { // flames dry what is next to them
           const back = this.was[k] && this.tick - this.hit[k] > WATER.calm; // burnt before and no water lately: catches again easily, so a fire that is back spreads
           if (wet[k] > 0) wet[k] = Math.max(0, wet[k] - dt * (WATER.flare + (back ? WATER.again : 0)) * burn[i]); if (back && wet[k] < .2 && foam[k] < .15 && fuel[k] > 0 && Math.random() < dt * WATER.relight * burn[i]) { burn[k] = .2; temp[k] = 450; glow[k] = 0; } }
@@ -110,6 +112,14 @@ class Sim {
       if (foam[i] > 0) foam[i] = Math.max(0, foam[i] - dt * .012);
     }
     this.burning = count; this.glowing = embers;
+  }
+  /* spilled chemicals give off poisonous fumes until foam covers them */
+  stepChem() { const { w, mat, foam, smoke, tox } = this; for (let i = w; i < mat.length; i++) if (mat[i] === M.chem && foam[i] < .25 && !BLOCK[mat[i - w]]) { smoke[i - w] = Math.min(1, smoke[i - w] + .014); tox[i - w] = 1; } }
+  /* water on burning fuel pushes it along: the puddle grows on both sides. Returns the new cell */
+  pushFuel(x, y) {
+    let c = null; for (const b of [0, -1, 1]) for (const a of [0, -1, 1, -2, 2]) if (!c && this.ok(x + a, y + b) && this.mat[this.i(x + a, y + b)] === M.oil) c = [x + a, y + b]; if (!c) return null; const at = q => this.ok(q, c[1]) ? this.i(q, c[1]) : -1; let l = c[0], r = c[0], hot = false; while (this.mat[at(l - 1)] === M.oil) l--; while (this.mat[at(r + 1)] === M.oil) r++;
+    for (let q = l; q <= r && !hot; q++) hot = this.burn[at(q)] > 0; if (!hot || r - l >= SPILL.max || ++this.pushes % SPILL.drops) return null;
+    for (const q of this.pushes % (SPILL.drops * 2) ? [r + 1, l - 1] : [l - 1, r + 1]) { const k = at(q); if (k < 0 || this.mat[k] !== M.air || !BLOCK[this.mat[k + this.w]]) continue; this.set(q, c[1], M.oil); this.ignite(q, c[1]); return [q, c[1]]; } return null;
   }
   /* sparks fly with the wind; burning plastic drips down */
   ember(x, y, drip) {
